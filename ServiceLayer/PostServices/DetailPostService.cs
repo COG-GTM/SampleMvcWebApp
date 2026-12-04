@@ -45,7 +45,7 @@ namespace ServiceLayer.PostServices
         public DetailPostDto GetNew()
         {
             var dto = new DetailPostDto();
-            SetupSecondaryData(dto, new List<KeyValuePair<string, int>>());
+            SetupSecondaryData(dto, new int[0]);
             return dto;
         }
 
@@ -67,7 +67,7 @@ namespace ServiceLayer.PostServices
             if (dto == null)
                 return null;
 
-            SetupSecondaryData(dto, dto.Tags.Select(x => new KeyValuePair<string, int>(x.Name, x.TagId)));
+            SetupSecondaryData(dto, dto.Tags.Select(x => x.TagId));
             dto.Bloggers.SetSelectedValue(dto.BlogId.ToString("D"));
             return dto;
         }
@@ -76,9 +76,11 @@ namespace ServiceLayer.PostServices
         {
             var selectedBlogger = dto.Bloggers?.SelectedValue;
             var selectedTags = dto.UserChosenTags?.FinalSelection;
+            var selectedTagIds = (selectedTags ?? new string[0])
+                .Select(x => int.TryParse(x, out var id) ? id : 0).ToList();
             dto.Bloggers = new UiClasses.DropDownListType();
             dto.UserChosenTags = new UiClasses.MultiSelectListType();
-            SetupSecondaryData(dto, new List<KeyValuePair<string, int>>());
+            SetupSecondaryData(dto, selectedTagIds);
             dto.Bloggers.SelectedValue = selectedBlogger;
             dto.UserChosenTags.FinalSelection = selectedTags;
             return dto;
@@ -125,15 +127,17 @@ namespace ServiceLayer.PostServices
         //---------------------------------------------------
         //private helpers
 
-        private void SetupSecondaryData(DetailPostDto dto, IEnumerable<KeyValuePair<string, int>> preselectedTags)
+        private void SetupSecondaryData(DetailPostDto dto, IEnumerable<int> preselectedTagIds)
         {
             dto.Bloggers.SetupDropDownListContent(
                 _db.Blogs.AsNoTracking().ToList()
                     .Select(x => new KeyValuePair<string, string>(x.Name, x.BlogId.ToString("D"))),
                 "--- choose blogger ---");
+            var allTagOptions = _db.Tags.AsNoTracking().ToList()
+                .Select(x => new KeyValuePair<string, int>(x.Name, x.TagId)).ToList();
             dto.UserChosenTags.SetupMultiSelectList(
-                _db.Tags.AsNoTracking().ToList().Select(x => new KeyValuePair<string, int>(x.Name, x.TagId)),
-                preselectedTags);
+                allTagOptions,
+                allTagOptions.Where(x => preselectedTagIds.Contains(x.Value)));
         }
 
         private List<Tag> CheckBloggerAndGetTags(DetailPostDto dto, StatusGenericHandler status)

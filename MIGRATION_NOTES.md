@@ -33,6 +33,11 @@ Controllers/*.cs, App_Start/*, Global.asax.cs, Infrastructure/{ValidationHelper,
 - An EF6-created database (`TagPosts` join table, no `__EFMigrationsHistory`) cannot be upgraded by `InitialCreate` → use a new database.
 - `ResetBlogs` must run inside `CreateExecutionStrategy().Execute(() => { using var tx = BeginTransaction(); ... })`.
 - Do not `pkill -f SampleWebApp` (it kills your own shell); kill the run shell by id.
+- EF Core packages are pinned to 10.0.15 (not 10.0.0): `Microsoft.EntityFrameworkCore.Design` 10.0.0 pulls `System.Security.Cryptography.Xml` 9.0.0 / `.Pkcs` 9.0.4 (NU1903). Do not reference EF Core 10.0.0 directly in another project (NU1605 downgrade).
+- EfCore.GenericServices validates through a `ValidationContext` whose service provider answers `typeof(DbContext)`, so `Tag : IValidatableObject` is where the slug-uniqueness check lives; `SaveChangesWithChecking` uses the same `Validate` path (`InitializeServiceProvider`).
+- `IStatusGeneric.Errors[i].ToString()` / `GetAllErrors()` prefix the entity header (`Tag: The Slug ...`); use `ErrorResult.ErrorMessage` / `ErrorResult.MemberNames` for UI and assertions.
+- EF Core 7+ keeps temporary keys out of the CLR property, so an Added `Tag` has `TagId == 0` during validation (the "exclude itself" slug check is still correct).
+- The many-to-many join table is EF Core's default `PostTag` (`PostsPostId`, `TagsTagId`), not EF6's `TagPosts`.
 
 ## 6. Environment
 SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `SampleWebApp/appsettings.Development.json` and `Tests/appsettings.Test.json` (local container only); `appsettings.json` ships an empty connection string. Overrides: `ConnectionStrings__SampleWebAppDb` (app), `ConnectionStrings__SampleWebAppDbTest` (tests).
