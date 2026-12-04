@@ -52,7 +52,8 @@ namespace SampleWebApp.Models
             WorkerThreads = workerThreads;
             AvailableThreads = availableThreads;
 
-            AvailableMbytes = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
+            var memoryInfo = GC.GetGCMemoryInfo();
+            AvailableMbytes = (int)((memoryInfo.TotalAvailableMemoryBytes - memoryInfo.MemoryLoadBytes) / (1024 * 1024));
 
             HeapMemoryUsedKbytes = (int)(GC.GetTotalMemory(true)/1000);
         }
