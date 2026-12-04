@@ -38,6 +38,11 @@ Controllers/*.cs, App_Start/*, Global.asax.cs, Infrastructure/{ValidationHelper,
 - `IStatusGeneric.Errors[i].ToString()` / `GetAllErrors()` prefix the entity header (`Tag: The Slug ...`); use `ErrorResult.ErrorMessage` / `ErrorResult.MemberNames` for UI and assertions.
 - EF Core 7+ keeps temporary keys out of the CLR property, so an Added `Tag` has `TagId == 0` during validation (the "exclude itself" slug check is still correct).
 - The many-to-many join table is EF Core's default `PostTag` (`PostsPostId`, `TagsTagId`), not EF6's `TagPosts`.
+- `_Layout.cshtml` read `WebUiInitialise.HostType`; with the infrastructure gone the footer uses `@inject IWebHostEnvironment` → `EnvironmentName`.
+- `Scripts/ActionRunnerComms.js`/`ActionRunnerUi.js` depend on SignalR and were never bundled → deleted with the SignalR scripts.
+- `Html.BeginForm` + explicit `Html.AntiForgeryToken()` is safe in Core (no duplicate token); keep them as-is.
+- Tag slugs are alphanumeric only (`new-tag` fails `RegularExpression`), so curl tests need slugs like `newtag`; Delete and Reset actions are GETs that redirect (302) as in legacy.
+- There is no `/Blogs/CodeView` in the baseline; 404 there is expected.
 
 ## 6. Environment
 SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `SampleWebApp/appsettings.Development.json` and `Tests/appsettings.Test.json` (local container only); `appsettings.json` ships an empty connection string. Overrides: `ConnectionStrings__SampleWebAppDb` (app), `ConnectionStrings__SampleWebAppDbTest` (tests).

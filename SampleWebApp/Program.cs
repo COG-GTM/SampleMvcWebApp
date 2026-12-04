@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: FilterConfig.cs
-// Date Created: 2014/05/20
+// Filename: Program.cs
+// Date Created: 2026/12/04
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,16 +24,32 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Web;
-using System.Web.Mvc;
+using ServiceLayer.Startup;
 
-namespace SampleWebApp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddServiceLayer(builder.Configuration.GetConnectionString("SampleWebAppDb"), isAzure: false);
+
+var app = builder.Build();
+
+ServiceLayerInitialise.InitialiseThis(app.Services, canCreateDatabase: true);
+
+if (!app.Environment.IsDevelopment())
 {
-    public class FilterConfig
-    {
-        public static void RegisterGlobalFilters(GlobalFilterCollection filters)
-        {
-            filters.Add(new HandleErrorAttribute());
-        }
-    }
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+    app.UseHttpsRedirection();
 }
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();
+
+public partial class Program { }
