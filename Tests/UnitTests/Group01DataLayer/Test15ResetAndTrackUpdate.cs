@@ -191,6 +191,32 @@ namespace Tests.UnitTests.Group01DataLayer
         }
 
         [Test]
+        public void Check14LastUpdatedSetWhenSavedWithOtherEntities()
+        {
+            DateTime originalLastUpdated;
+            int postId;
+            using (var db = TestDb.CreateContext())
+            {
+                var post = db.Posts.AsNoTracking().OrderBy(x => x.PostId).First();
+                originalLastUpdated = post.LastUpdated;
+                postId = post.PostId;
+            }
+
+            using (var db = TestDb.CreateContext())
+            {
+                //ATTEMPT
+                db.Blogs.OrderBy(x => x.BlogId).First().Name = Guid.NewGuid().ToString("N").Substring(0, 10);
+                db.Tags.Add(new Tag { Name = "Mixed", Slug = "mixed" });
+                db.Posts.Single(x => x.PostId == postId).Title = Guid.NewGuid().ToString("N");
+                db.SaveChanges();
+            }
+
+            //VERIFY
+            using (var db = TestDb.CreateContext())
+                ClassicAssert.Greater(db.Posts.Single(x => x.PostId == postId).LastUpdated, originalLastUpdated);
+        }
+
+        [Test]
         public void Check13LastUpdatedSetBySaveChangesWithChecking()
         {
             using (var db = TestDb.CreateContext())
