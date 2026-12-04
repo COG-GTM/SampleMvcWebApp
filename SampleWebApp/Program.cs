@@ -32,7 +32,7 @@ builder.Services.AddControllersWithViews();
 var connectionString = builder.Configuration.GetConnectionString("SampleWebAppDb");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("No database connection string: set ConnectionStrings__SampleWebAppDb (see README).");
-builder.Services.AddServiceLayer(connectionString, isAzure: false);
+builder.Services.AddServiceLayer(connectionString, isAzure: builder.Configuration.GetValue<bool>("IsAzure"));
 
 var app = builder.Build();
 
