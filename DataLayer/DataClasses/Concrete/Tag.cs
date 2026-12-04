@@ -59,7 +59,10 @@ namespace DataLayer.DataClasses.Concrete
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (validationContext.GetService(typeof(DbContext)) is DbContext context
-                && context.Set<Tag>().Any(x => x.TagId != TagId && x.Slug == Slug))
+                && (context.Set<Tag>().Any(x => x.TagId != TagId && x.Slug == Slug)
+                    || context.ChangeTracker.Entries<Tag>().Any(e => !ReferenceEquals(e.Entity, this)
+                        && (e.State == EntityState.Added || e.State == EntityState.Modified)
+                        && e.Entity.Slug == Slug)))
                 yield return new ValidationResult(
                     string.Format("The Slug on tag '{0}' must be unique and is already being used.", Name),
                     new[] { nameof(Slug) });
