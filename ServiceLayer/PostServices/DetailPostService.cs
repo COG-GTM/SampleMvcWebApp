@@ -121,6 +121,7 @@ namespace ServiceLayer.PostServices
             post.Tags.Clear();
             foreach (var tag in tags)
                 post.Tags.Add(tag);
+            _db.Entry(post).State = EntityState.Modified;
             return SaveAndSetMessage(status, "Successfully updated the Post");
         }
 
