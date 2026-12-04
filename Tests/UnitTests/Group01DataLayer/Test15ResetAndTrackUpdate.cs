@@ -96,6 +96,25 @@ namespace Tests.UnitTests.Group01DataLayer
         }
 
         [Test]
+        public void Check04InitialiseThisKeepsTagsWhenNoBlogs()
+        {
+            using (var db = TestDb.CreateContext())
+            {
+                //SETUP
+                db.Posts.RemoveRange(db.Posts);
+                db.Blogs.RemoveRange(db.Blogs);
+                db.SaveChanges();
+
+                //ATTEMPT
+                DataLayerInitialise.InitialiseThis(db, false);
+
+                //VERIFY
+                db.Blogs.Count().ShouldEqual(0);
+                db.Tags.Count().ShouldEqual(3);
+            }
+        }
+
+        [Test]
         public void Check10LastUpdatedSetOnAdd()
         {
             using (var db = TestDb.CreateContext())
