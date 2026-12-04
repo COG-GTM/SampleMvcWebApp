@@ -26,9 +26,7 @@
 #endregion
 using System;
 using System.Linq;
-using System.Reflection;
-using Autofac;
-using Autofac.Core;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Tests.DependencyItems;
 using Tests.Helpers;
@@ -39,98 +37,98 @@ namespace Tests.UnitTests.Group03ServiceLayer
     {
 
         [Test]
-        public void Test01AutoFacSimple()
+        public void Test01ServiceCollectionSimple()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterType<SimpleClass>().As<ISimpleClass>();
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddTransient<ISimpleClass, SimpleClass>();
+            using var provider = services.BuildServiceProvider();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var instance = lifetimeScope.Resolve<ISimpleClass>();
-                Assert.NotNull(instance);
+                var instance = scope.ServiceProvider.GetService<ISimpleClass>();
+                ClassicAssert.NotNull(instance);
                 (instance is SimpleClass).ShouldEqual(true);
             }
 
         }
 
         [Test]
-        public void Test02AutoFacTransient()
+        public void Test02ServiceCollectionTransient()
         {
             //Setup
-            var builder = new ContainerBuilder();
-            builder.RegisterType<SimpleClass>().As<ISimpleClass>();
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddTransient<ISimpleClass, SimpleClass>();
+            using var provider = services.BuildServiceProvider();
 
             //Attempt
             ISimpleClass instance1;
-            using (var lifetimeScope = container.BeginLifetimeScope())
-                instance1 = lifetimeScope.Resolve<ISimpleClass>();
+            using (var scope = provider.CreateScope())
+                instance1 = scope.ServiceProvider.GetService<ISimpleClass>();
             ISimpleClass instance2;
-            using (var lifetimeScope = container.BeginLifetimeScope())
-                instance2 = lifetimeScope.Resolve<ISimpleClass>();
+            using (var scope = provider.CreateScope())
+                instance2 = scope.ServiceProvider.GetService<ISimpleClass>();
 
             //Verify
-            Assert.NotNull(instance1);
-            Assert.NotNull(instance2);
-            Assert.AreNotSame(instance1, instance2);
+            ClassicAssert.NotNull(instance1);
+            ClassicAssert.NotNull(instance2);
+            ClassicAssert.AreNotSame(instance1, instance2);
 
         }
 
 
         [Test]
-        public void Test03AutoFacSingle()
+        public void Test03ServiceCollectionSingle()
         {
             //Setup
-            var builder = new ContainerBuilder();
-            builder.RegisterType<SimpleClass>().As<ISimpleClass>().SingleInstance();
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddSingleton<ISimpleClass, SimpleClass>();
+            using var provider = services.BuildServiceProvider();
 
             //Attempt
             ISimpleClass instance1;
-            using (var lifetimeScope = container.BeginLifetimeScope())
-                instance1 = lifetimeScope.Resolve<ISimpleClass>();
+            using (var scope = provider.CreateScope())
+                instance1 = scope.ServiceProvider.GetService<ISimpleClass>();
             ISimpleClass instance2;
-            using (var lifetimeScope = container.BeginLifetimeScope())
-                instance2 = lifetimeScope.Resolve<ISimpleClass>();
+            using (var scope = provider.CreateScope())
+                instance2 = scope.ServiceProvider.GetService<ISimpleClass>();
 
             //Verify
-            Assert.NotNull(instance1);
-            Assert.NotNull(instance2);
-            Assert.AreSame(instance1, instance2);
+            ClassicAssert.NotNull(instance1);
+            ClassicAssert.NotNull(instance2);
+            ClassicAssert.AreSame(instance1, instance2);
 
         }
 
         [Test]
-        public void Test04AutoFacLifeTimeScope()
+        public void Test04ServiceCollectionScoped()
         {
             //Setup
-            var builder = new ContainerBuilder();
-            builder.RegisterType<SimpleClass>().As<ISimpleClass>().InstancePerLifetimeScope();
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddScoped<ISimpleClass, SimpleClass>();
+            using var provider = services.BuildServiceProvider();
 
             //Attempt and VERIFY
             ISimpleClass scope1Instance1;
             ISimpleClass scope1Instance2;
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                scope1Instance1 = lifetimeScope.Resolve<ISimpleClass>();
-                scope1Instance2 = lifetimeScope.Resolve<ISimpleClass>();
-                Assert.NotNull(scope1Instance1);
-                Assert.NotNull(scope1Instance2);
-                Assert.AreSame(scope1Instance1, scope1Instance2);
+                scope1Instance1 = scope.ServiceProvider.GetService<ISimpleClass>();
+                scope1Instance2 = scope.ServiceProvider.GetService<ISimpleClass>();
+                ClassicAssert.NotNull(scope1Instance1);
+                ClassicAssert.NotNull(scope1Instance2);
+                ClassicAssert.AreSame(scope1Instance1, scope1Instance2);
             }
 
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                ISimpleClass scope2Instance1 = lifetimeScope.Resolve<ISimpleClass>();
-                Assert.NotNull(scope2Instance1);
-                Assert.NotNull(scope1Instance1);
-                Assert.NotNull(scope1Instance2);
-                Assert.AreNotSame(scope1Instance1, scope2Instance1);
-                Assert.AreNotSame(scope1Instance1, scope2Instance1);
+                ISimpleClass scope2Instance1 = scope.ServiceProvider.GetService<ISimpleClass>();
+                ClassicAssert.NotNull(scope2Instance1);
+                ClassicAssert.NotNull(scope1Instance1);
+                ClassicAssert.NotNull(scope1Instance2);
+                ClassicAssert.AreNotSame(scope1Instance1, scope2Instance1);
+                ClassicAssert.AreNotSame(scope1Instance2, scope2Instance1);
             }
 
         }
@@ -139,19 +137,18 @@ namespace Tests.UnitTests.Group03ServiceLayer
         //item with constructor param
 
         [Test]
-        public void Test05AutoFacConstructor()
+        public void Test05ServiceCollectionConstructor()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterType<ConstructorParamClass>().As<IConstructorParamClass>()
-                .WithParameter("myInt", 42);
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddTransient<IConstructorParamClass>(sp => ActivatorUtilities.CreateInstance<ConstructorParamClass>(sp, 42));
+            using var provider = services.BuildServiceProvider();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var instance = lifetimeScope.Resolve<IConstructorParamClass>();
-                Assert.NotNull(instance);
+                var instance = scope.ServiceProvider.GetService<IConstructorParamClass>();
+                ClassicAssert.NotNull(instance);
                 instance.MyInt.ShouldEqual(42);
             }
 
@@ -164,39 +161,39 @@ namespace Tests.UnitTests.Group03ServiceLayer
         private int _numTimeDisposeCalled;
 
         [Test]
-        public void Test15AutoFacDisposeCreate()
+        public void Test15ServiceCollectionDisposeCreate()
         {
             //Setup
-            var builder = new ContainerBuilder();
+            var services = new ServiceCollection();
             Action checker = (() => _numTimeDisposeCalled++);
-            builder.RegisterType<MyDisposableClass>().As<IMyDisposableClass>().WithParameter("disposeWasCalled", checker);
-            var container = builder.Build();
+            services.AddTransient<IMyDisposableClass>(sp => new MyDisposableClass(checker));
+            using var provider = services.BuildServiceProvider();
 
             //Attempt
             _numTimeDisposeCalled = 0;
-            var mydisp = container.Resolve<IMyDisposableClass>();
+            var mydisp = provider.GetService<IMyDisposableClass>();
 
             //Verify
-            Assert.NotNull(mydisp);
+            ClassicAssert.NotNull(mydisp);
             _numTimeDisposeCalled.ShouldEqual(0);
 
         }
 
         [Test]
-        public void Test16AutoFacDisposeCalled()
+        public void Test16ServiceCollectionDisposeCalled()
         {
             //Setup
-            var builder = new ContainerBuilder();
+            var services = new ServiceCollection();
             Action checker = (() => _numTimeDisposeCalled++);
-            builder.RegisterType<MyDisposableClass>().As<IMyDisposableClass>().WithParameter("disposeWasCalled", checker);
-            var container = builder.Build();
+            services.AddTransient<IMyDisposableClass>(sp => new MyDisposableClass(checker));
+            using var provider = services.BuildServiceProvider();
 
             //Attempt
             _numTimeDisposeCalled = 0;
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var mydisp = lifetimeScope.Resolve<IMyDisposableClass>();
-                Assert.NotNull(mydisp);
+                var mydisp = scope.ServiceProvider.GetService<IMyDisposableClass>();
+                ClassicAssert.NotNull(mydisp);
             }
 
             //Verify
@@ -208,18 +205,18 @@ namespace Tests.UnitTests.Group03ServiceLayer
         //register generic 
 
         [Test]
-        public void Test20AutoFacRegisterGeneric()
+        public void Test20ServiceCollectionRegisterGeneric()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterGeneric(typeof(GenericInterface<>)).As(typeof(IGenericInterface<>));
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddTransient(typeof(IGenericInterface<>), typeof(GenericInterface<>));
+            using var provider = services.BuildServiceProvider();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var instance = lifetimeScope.Resolve<IGenericInterface<SimpleClass>>();
-                Assert.NotNull(instance);
+                var instance = scope.ServiceProvider.GetService<IGenericInterface<SimpleClass>>();
+                ClassicAssert.NotNull(instance);
                 (instance is GenericInterface<SimpleClass>).ShouldEqual(true);
                 instance.GetTypeName().ShouldEqual(typeof(SimpleClass).Name);
             }
@@ -227,19 +224,23 @@ namespace Tests.UnitTests.Group03ServiceLayer
         }
 
         [Test]
-        public void Test21AutoFacRegisterGenericAfterRegisterAssembly()
+        public void Test21ServiceCollectionRegisterGenericAfterRegisterAssembly()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-            builder.RegisterGeneric(typeof(GenericInterface<>)).As(typeof(IGenericInterface<>));
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            var concreteTypes = GetType().Assembly.GetTypes()
+                .Where(x => x.Namespace == typeof(SimpleClass).Namespace && x.IsClass && !x.IsAbstract && !x.IsGenericTypeDefinition);
+            foreach (var concreteType in concreteTypes)
+                foreach (var implementedInterface in concreteType.GetInterfaces())
+                    services.AddTransient(implementedInterface, concreteType);
+            services.AddTransient(typeof(IGenericInterface<>), typeof(GenericInterface<>));
+            using var provider = services.BuildServiceProvider();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var instance = lifetimeScope.Resolve<IGenericInterface<SimpleClass>>();
-                Assert.NotNull(instance);
+                var instance = scope.ServiceProvider.GetService<IGenericInterface<SimpleClass>>();
+                ClassicAssert.NotNull(instance);
                 (instance is GenericInterface<SimpleClass>).ShouldEqual(true);
                 instance.GetTypeName().ShouldEqual(typeof(SimpleClass).Name);
             }
@@ -250,44 +251,43 @@ namespace Tests.UnitTests.Group03ServiceLayer
         //tests on what happens if ctor is private
 
         [Test]
-        public void Test30AutoFacRegisterClassWithPrivateCtorBad()
+        public void Test30ServiceCollectionRegisterClassWithPrivateCtorBad()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterType<ClassWithPrivateCtor>().As<IClassWithPrivateCtor>();
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddTransient<IClassWithPrivateCtor, ClassWithPrivateCtor>();
+            using var provider = services.BuildServiceProvider();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var ex = Assert.Throws<Autofac.Core.DependencyResolutionException>(() => lifetimeScope.Resolve<IClassWithPrivateCtor>());
-                ex.Message.ShouldStartWith("No constructors on type");
+                var ex = Assert.Throws<InvalidOperationException>(() => scope.ServiceProvider.GetService<IClassWithPrivateCtor>());
+                ex.Message.ShouldStartWith("A suitable constructor for type");
             }
 
         }
 
         [Test]
-        public void Test31AutoFacTryCtorWithPrivateCtorAsOptionOk()
+        public void Test31ServiceCollectionTryCtorWithPrivateCtorAsOptionOk()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterType<ClassWithPrivateCtor>().As<IClassWithPrivateCtor>();
-            builder.RegisterGeneric(typeof (ClassToTestClassWithPrivateCtor<>))
-                .As(typeof (IClassToTestClassWithPrivateCtor<>))
-                .OnActivating(e =>
-                {
-                    var interfaceToLookup = e.Instance.GetType().GetGenericArguments()[0];
-                    var resolvedInterface =
-                        e.Context.ComponentRegistry.RegistrationsFor(new TypedService(interfaceToLookup)).SingleOrDefault();
-                    ((ISetType)e.Instance).SetType(resolvedInterface.Activator.LimitType);
-                });
-            var container = builder.Build();
+            var services = new ServiceCollection();
+            services.AddTransient<IClassWithPrivateCtor, ClassWithPrivateCtor>();
+            services.AddTransient<IClassToTestClassWithPrivateCtor<IClassWithPrivateCtor>>(sp =>
+            {
+                var instance = new ClassToTestClassWithPrivateCtor<IClassWithPrivateCtor>();
+                var interfaceToLookup = instance.GetType().GetGenericArguments()[0];
+                var resolvedInterface = services.SingleOrDefault(x => x.ServiceType == interfaceToLookup);
+                ((ISetType)instance).SetType(resolvedInterface.ImplementationType);
+                return instance;
+            });
+            using var provider = services.BuildServiceProvider();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
+            using (var scope = provider.CreateScope())
             {
-                var instance = lifetimeScope.Resolve<IClassToTestClassWithPrivateCtor<IClassWithPrivateCtor>>();
-                Assert.NotNull(instance);
+                var instance = scope.ServiceProvider.GetService<IClassToTestClassWithPrivateCtor<IClassWithPrivateCtor>>();
+                ClassicAssert.NotNull(instance);
                 (instance is ClassToTestClassWithPrivateCtor<IClassWithPrivateCtor>).ShouldEqual(true);
             }
 

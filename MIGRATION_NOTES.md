@@ -43,6 +43,14 @@ Controllers/*.cs, App_Start/*, Global.asax.cs, Infrastructure/{ValidationHelper,
 - `Html.BeginForm` + explicit `Html.AntiForgeryToken()` is safe in Core (no duplicate token); keep them as-is.
 - Tag slugs are alphanumeric only (`new-tag` fails `RegularExpression`), so curl tests need slugs like `newtag`; Delete and Reset actions are GETs that redirect (302) as in legacy.
 - There is no `/Blogs/CodeView` in the baseline; 404 there is expected.
+- `GenericServicesSimpleSetup` registers `ICrudServices` as the non-generic `GenericServices.PublicButHidden.CrudServices` (not `CrudServices<SampleWebAppDb>`); assert via `service.Context`.
+- Core `ModelStateDictionary` enumerates keys in ordinal-sorted order, not insertion order, so `ReturnModelErrorsAsJson` emits `MyInt` before `MyString` (MVC 5 kept insertion order).
+- `System.Text.Json` escapes `'` as `\u0027` (same as MVC 5 `Json.Encode`), so legacy JSON assertions still match.
+- NUnit 4: classic asserts live in `NUnit.Framework.Legacy.ClassicAssert`; a global `using NUnit.Framework` makes `[Range]` ambiguous with DataAnnotations.
+- Built-in DI throws `InvalidOperationException` ("A suitable constructor for type ...") for private ctors, where Autofac threw `DependencyResolutionException`.
+- `WebApplicationFactory<Program>` runs `ServiceLayerInitialise` at startup: override `ConnectionStrings:SampleWebAppDb` with `UseSetting` or tests hit the app DB.
+- EF Core `First()`/`Take()` without `OrderBy` are non-deterministic on SQL Server; legacy tests that relied on insertion order need an explicit `OrderBy`.
+- `SampleWebApp/Program.cs` had a duplicate `#endregion` (CS1028) after the subB merge.
 
 ## 6. Environment
 SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `SampleWebApp/appsettings.Development.json` and `Tests/appsettings.Test.json` (local container only); `appsettings.json` ships an empty connection string. Overrides: `ConnectionStrings__SampleWebAppDb` (app), `ConnectionStrings__SampleWebAppDbTest` (tests).
@@ -61,7 +69,7 @@ Children implement exactly this surface. Deviations must be minimal and listed i
   - Slug uniqueness must also be enforced when saving through EfCore.GenericServices (`CreateAndSave`/`UpdateAndSave` on `Tag`) with the same message and member name — e.g. `Tag : IValidatableObject` reading the `DbContext` from `ValidationContext.GetService(typeof(DbContext))` with `DirectAccessValidateOnSave = true`, or equivalent.
 - `DataLayer.Startup.TestDataSelection { Small = 0, Medium = 1 }`
 - `DataLayer.Startup.DataLayerInitialise`
-  - `public static void InitialiseThis(SampleWebAppDb context, bool canCreateDatabase)` — `canCreateDatabase` true → `context.Database.Migrate()`; then if `!context.Blogs.Any()` → `ResetBlogs(context, TestDataSelection.Medium)`.
+  - `public static void InitialiseThis(SampleWebAppDb context, bool canCreateDatabase)` — `canCreateDatabase` true → `context.Database.Migrate()`; then if `!context.Blogs.Any() && !context.Tags.Any()` → `ResetBlogs(context, TestDataSelection.Medium)` (seeding on Blogs alone wiped user tags after all blogs were deleted).
   - `public static void ResetBlogs(SampleWebAppDb context, TestDataSelection selection)` — transactional (execution strategy + transaction), deletes posts/tags/blogs, loads the embedded XML (`BlogsContentSimple.xml` / `BlogsContextMedium.xml`, still `EmbeddedResource`) via `LoadDbDataFromXml`, saves with `SaveChangesWithChecking`, throws `FormatException` on validation failure.
 - `DataLayer.Startup.DataLayerSetup.AddDataLayer(this IServiceCollection services, string connectionString, bool isAzure = false)` — scoped `SampleWebAppDb` via `UseSqlServer(cs, o => { if (isAzure) o.EnableRetryOnFailure(); })`.
 - Migration: `DataLayer/Migrations/<ts>_InitialCreate.cs` created with `dotnet tool run dotnet-ef migrations add InitialCreate --project DataLayer --output-dir Migrations`; tool manifest `.config/dotnet-tools.json` (dotnet-ef 10.x). Provide an `IDesignTimeDbContextFactory<SampleWebAppDb>` reading `ConnectionStrings__SampleWebAppDb` (fallback: a harmless localhost string without credentials).
