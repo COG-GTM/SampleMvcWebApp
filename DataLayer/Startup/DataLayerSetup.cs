@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: DataLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: DataLayerSetup.cs
+// Date Created: 2026/12/04
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,27 +24,28 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Runtime.CompilerServices;
-using Autofac;
 using DataLayer.DataClasses;
-using GenericServices;
-
-[assembly: InternalsVisibleTo("Tests")]
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DataLayer.Startup
 {
-    public class DataLayerModule : Module
+    public static class DataLayerSetup
     {
-
-        protected override void Load(ContainerBuilder builder)
+        /// <summary>
+        /// This registers the DbContext as scoped, i.e. one context per request, so all db classes are tracked together.
+        /// </summary>
+        /// <param name="isAzure">true if running on azure (used for configuring the retry policy)</param>
+        public static IServiceCollection AddDataLayer(this IServiceCollection services, string connectionString,
+            bool isAzure = false)
         {
-
-            //Autowire the classes with interfaces
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-
-            //set Entity Framework context to instance per lifetime scope. 
-            //This is important as we get one context per lifetime, so all db classes are tracked together.
-            builder.RegisterType<SampleWebAppDb>().As<SampleWebAppDb>().As<IGenericServicesDbContext>().InstancePerLifetimeScope();
+            services.AddDbContext<SampleWebAppDb>(options =>
+                options.UseSqlServer(connectionString, sqlOptions =>
+                {
+                    if (isAzure)
+                        sqlOptions.EnableRetryOnFailure();
+                }));
+            return services;
         }
     }
 }
