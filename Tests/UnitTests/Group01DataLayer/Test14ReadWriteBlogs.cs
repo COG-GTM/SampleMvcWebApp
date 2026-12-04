@@ -237,7 +237,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 //SETUP
                 var snap = new DbSnapShot(db);
                 var badTag = db.Tags.Single(x => x.Slug == "bad");
-                var firstPost = db.Posts.First();
+                var firstPost = db.Posts.OrderBy(x => x.PostId).First();
 
                 //ATTEMPT
                 db.Entry(firstPost).Collection(x => x.Tags).Load();
@@ -247,7 +247,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 //VERIFY
                 status.IsValid.ShouldEqual(true, status.Errors.Select(x => x.ErrorResult));
                 snap.CheckSnapShot(db, 0, 1);
-                firstPost = db.Blogs.Include(x => x.Posts).ThenInclude(y => y.Tags).First().Posts.First();
+                firstPost = db.Posts.Include(x => x.Tags).Single(x => x.PostId == firstPost.PostId);
                 firstPost.Tags.Count.ShouldEqual(3);
             }
         }
@@ -259,7 +259,7 @@ namespace Tests.UnitTests.Group01DataLayer
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
-                var firstPost = db.Posts.First();
+                var firstPost = db.Posts.OrderBy(x => x.PostId).First();
                 var tagsNotInFirstPostTracked = db.Tags.Where(x => x.Posts.All(y => y.PostId != firstPost.PostId)).ToList();
 
                 //ATTEMPT
@@ -271,7 +271,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 //VERIFY
                 status.IsValid.ShouldEqual(true, status.Errors.Select(x => x.ErrorResult));
                 snap.CheckSnapShot(db, 0, -1);
-                firstPost = db.Blogs.Include(x => x.Posts).ThenInclude(y => y.Tags).First().Posts.First();
+                firstPost = db.Posts.Include(x => x.Tags).Single(x => x.PostId == firstPost.PostId);
                 firstPost.Tags.Count.ShouldEqual(1);
             }
         }
