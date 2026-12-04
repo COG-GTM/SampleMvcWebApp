@@ -27,8 +27,7 @@ docker run -d --name mssql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=<choose a pass
   -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
 ```
 
-No connection string or password is committed. Provide them through environment variables
-(or `dotnet user-secrets` / any other ASP.NET Core configuration source):
+No connection string or password is committed. Provide them through environment variables:
 
 ```bash
 export ConnectionStrings__SampleWebAppDb="Server=localhost,1433;Database=SampleWebAppDb;User Id=sa;Password=<password>;TrustServerCertificate=True;MultipleActiveResultSets=True"
