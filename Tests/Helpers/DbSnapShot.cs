@@ -43,7 +43,7 @@ namespace Tests.Helpers
         public DbSnapShot(SampleWebAppDb db)
         {
             NumBlogs = db.Blogs.Count();
-            NumPostTagLinks = db.Database.SqlQuery<int>("SELECT COUNT(*) FROM dbo.TagPosts").First();
+            NumPostTagLinks = db.Posts.SelectMany(x => x.Tags).Count();
             NumPosts = db.Posts.Count();
             NumTags = db.Tags.Count();
         }

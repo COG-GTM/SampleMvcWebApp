@@ -21,9 +21,9 @@
         </tr>
         <tr>
             <td>Title</td>
-            <td>Must not contain HTML symbols, e.g. &lt;, &gt; </td>
-            <td>Exception</td>
-            <td>MVC</td>
+            <td>HTML symbols, e.g. &lt;, &gt; are HTML-encoded when displayed</td>
+            <td>Encoding</td>
+            <td>Razor</td>
         </tr>
         <tr>
             <td>Content</td>
@@ -33,9 +33,9 @@
         </tr>
         <tr>
             <td>Content</td>
-            <td>Must not contain HTML symbols, e.g. &lt;, &gt; </td>
-            <td>Exception</td>
-            <td>MVC</td>
+            <td>HTML symbols, e.g. &lt;, &gt; are HTML-encoded when displayed</td>
+            <td>Encoding</td>
+            <td>Razor</td>
         </tr>
         <tr>
             <td>Blog (Author)</td>
@@ -92,5 +92,5 @@
         <li>EF: by Entity Framework validation phase</li>
         <li>DTO: By the code inside the DetailPostDto class</li>
     </ul>
-    <p>The test for HTML symbols is done by MVC and throws an exception, which in the release version goes to the default error page.</p>
+    <p>ASP.NET Core does not reject HTML symbols on input; Razor HTML-encodes them when the text is displayed.</p>
 </div>
