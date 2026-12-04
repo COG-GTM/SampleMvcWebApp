@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: ServiceLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: IDetailPostService.cs
+// Date Created: 2026/12/04
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,34 +24,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using StatusGeneric;
 
-using Autofac;
-using DataLayer.Startup;
-using GenericServices;
-
-namespace ServiceLayer.Startup
+namespace ServiceLayer.PostServices
 {
-    public class ServiceLayerModule : Module
+    /// <summary>
+    /// Handles create/edit of a Post, which needs the blogger drop-down list and the tags multi-select list
+    /// </summary>
+    public interface IDetailPostService
     {
+        DetailPostDto GetNew();
 
         /// <summary>
-        /// This registers all items in service layer and below
+        /// Returns null if the post was not found
         /// </summary>
-        /// <param name="builder"></param>
-        protected override void Load(ContainerBuilder builder)
-        {
+        DetailPostDto GetForEdit(int postId);
 
-            //Now register the DataLayer
-            builder.RegisterModule(new DataLayerModule());
+        /// <summary>
+        /// Re-populates the lists, keeping the user's selections. Used when the dto is redisplayed after errors.
+        /// </summary>
+        DetailPostDto ResetDto(DetailPostDto dto);
 
-            //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
+        IStatusGeneric Create(DetailPostDto dto);
 
-            //and register the GenericServices assembly
-            builder.RegisterAssemblyTypes(typeof(IListService).Assembly).AsImplementedInterfaces();
-
-        }
-
+        IStatusGeneric Update(DetailPostDto dto);
     }
 }

@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: EfConfiguration.cs
-// Date Created: 2014/08/14
+// Filename: ServiceLayerSetup.cs
+// Date Created: 2026/12/04
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,25 +24,36 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using DataLayer.DataClasses;
+using DataLayer.Startup;
+using GenericServices.Configuration;
+using GenericServices.Setup;
+using Microsoft.Extensions.DependencyInjection;
+using ServiceLayer.BlogServices;
+using ServiceLayer.PostServices;
 
-using System.Data.Entity;
-using System.Data.Entity.SqlServer;
-
-namespace DataLayer.DataClasses
+namespace ServiceLayer.Startup
 {
-    public class EfConfiguration : DbConfiguration
+    public static class ServiceLayerSetup
     {
         /// <summary>
-        /// This flag should be set to true if we are working with an Azure database.
-        /// It should be set before EF uses the configuration, i.e. beofre the first access 
+        /// This registers all items in service layer and below
         /// </summary>
-        public static bool IsAzure { get; internal set; }
-
-        public EfConfiguration()
+        /// <param name="isAzure">true if running on azure (used for configuring the retry policy)</param>
+        public static IServiceCollection AddServiceLayer(this IServiceCollection services, string connectionString,
+            bool isAzure = false)
         {
-            if (IsAzure)
-                SetExecutionStrategy("System.Data.SqlClient", () => new SqlAzureExecutionStrategy());
+            services.AddDataLayer(connectionString, isAzure);
+            services.GenericServicesSimpleSetup<SampleWebAppDb>(
+                new GenericServicesConfig
+                {
+                    DirectAccessValidateOnSave = true,
+                    DtoAccessValidateOnSave = true
+                },
+                typeof(BlogListDto).Assembly);
+            services.AddScoped<IDetailPostService, DetailPostService>();
+            services.AddScoped<IDetailPostServiceAsync, DetailPostServiceAsync>();
+            return services;
         }
-
     }
 }

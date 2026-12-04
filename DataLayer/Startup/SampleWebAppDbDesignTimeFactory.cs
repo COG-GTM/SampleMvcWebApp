@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: BizLayerModule.cs
-// Date Created: 2014/07/11
+// Filename: SampleWebAppDbDesignTimeFactory.cs
+// Date Created: 2026/12/04
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,23 +24,25 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using Autofac;
+using System;
+using DataLayer.DataClasses;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
 
-namespace BizLayer.Startup
+namespace DataLayer.Startup
 {
-    public class BizLayerModule : Module
+    public class SampleWebAppDbDesignTimeFactory : IDesignTimeDbContextFactory<SampleWebAppDb>
     {
+        private const string FallbackConnectionString =
+            "Server=localhost,1433;Database=SampleWebAppDb;Integrated Security=true;TrustServerCertificate=true";
 
-        /// <summary>
-        /// This registers all items in service layer and below
-        /// </summary>
-        /// <param name="builder"></param>
-        protected override void Load(ContainerBuilder builder)
+        public SampleWebAppDb CreateDbContext(string[] args)
         {
-            //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
+            var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__" + SampleWebAppDb.NameOfConnectionString);
+            var options = new DbContextOptionsBuilder<SampleWebAppDb>()
+                .UseSqlServer(string.IsNullOrEmpty(connectionString) ? FallbackConnectionString : connectionString)
+                .Options;
+            return new SampleWebAppDb(options);
         }
-
     }
 }
