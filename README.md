@@ -24,7 +24,7 @@ It was originally written for ASP.NET MVC5 / Entity Framework 6 / GenericService
 
 ```bash
 docker run -d --name mssql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=<choose a password>" \
-  -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+  -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
 ```
 
 No connection string or password is committed. Provide them through environment variables:

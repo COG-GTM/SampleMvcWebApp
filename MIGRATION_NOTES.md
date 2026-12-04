@@ -53,7 +53,7 @@ Controllers/*.cs, App_Start/*, Global.asax.cs, Infrastructure/{ValidationHelper,
 - `SampleWebApp/Program.cs` had a duplicate `#endregion` (CS1028) after the subB merge.
 
 ## 6. Environment
-SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. No password is committed: `appsettings.json` ships an empty connection string and the app/tests read `ConnectionStrings__SampleWebAppDb` / `ConnectionStrings__SampleWebAppDbTest` from the environment (the app fails fast with a clear message if it is missing).
+SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. No password is committed: `appsettings.json` ships an empty connection string and the app/tests read `ConnectionStrings__SampleWebAppDb` / `ConnectionStrings__SampleWebAppDbTest` from the environment (the app fails fast with a clear message if it is missing).
 
 ## 11. BINDING cross-subsession API contract
 Children implement exactly this surface. Deviations must be minimal and listed in the child PR description.
