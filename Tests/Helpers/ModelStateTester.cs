@@ -45,7 +45,7 @@ namespace Tests.Helpers
             [Required]
             public string MyString { get; set; }
 
-            [Range(0,100)]
+            [System.ComponentModel.DataAnnotations.Range(0,100)]
             public int MyInt { get; set; }
 
             public bool CreateValidationError { get; set; }

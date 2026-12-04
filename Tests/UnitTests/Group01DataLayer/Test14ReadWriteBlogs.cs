@@ -165,7 +165,7 @@ namespace Tests.UnitTests.Group01DataLayer
 
                 //ATTEMPT
                 var uglyTag = db.Tags.Single(x => x.Slug == "ugly");
-                var jonBlogger = db.Blogs.First();
+                var jonBlogger = db.Blogs.OrderBy(x => x.BlogId).First();
                 var newPost = new Post
                 {
                     Blogger = jonBlogger,
@@ -290,8 +290,8 @@ namespace Tests.UnitTests.Group01DataLayer
                 //ATTEMPT
                 firstPostUntracked.PostId = 0;
                 firstPostUntracked.Title = Guid.NewGuid().ToString();
-                firstPostUntracked.Blogger = db.Blogs.First();
-                firstPostUntracked.Tags = db.Tags.Take(2).ToList();
+                firstPostUntracked.Blogger = db.Blogs.OrderBy(x => x.BlogId).First();
+                firstPostUntracked.Tags = db.Tags.OrderBy(x => x.TagId).Take(2).ToList();
                 db.Posts.Add(firstPostUntracked);
                 var status = db.SaveChangesWithChecking();
 
@@ -315,8 +315,8 @@ namespace Tests.UnitTests.Group01DataLayer
                 //ATTEMPT
                 firstPostUntracked.PostId = 0;
                 firstPostUntracked.Title = Guid.NewGuid().ToString();
-                firstPostUntracked.Blogger = db.Blogs.First();
-                firstPostUntracked.Tags = db.Tags.Take(2).ToList();
+                firstPostUntracked.Blogger = db.Blogs.OrderBy(x => x.BlogId).First();
+                firstPostUntracked.Tags = db.Tags.OrderBy(x => x.TagId).Take(2).ToList();
                 db.Posts.Add(firstPostUntracked);
                 var status = db.SaveChangesWithChecking();
 
@@ -324,8 +324,8 @@ namespace Tests.UnitTests.Group01DataLayer
                 status.IsValid.ShouldEqual(true, status.Errors.Select(x => x.ErrorResult));
                 snap.CheckSnapShot(db,1,2);
                 var loadedPost = db.Posts.Include( x => x.Blogger).Include( x => x.Tags).Single(x => x.PostId == firstPostUntracked.PostId);
-                loadedPost.Blogger.BlogId.ShouldEqual(db.Blogs.First().BlogId);
-                CollectionAssert.AreEquivalent(db.Tags.Take(2).Select(x => x.TagId), loadedPost.Tags.Select(x => x.TagId));
+                loadedPost.Blogger.BlogId.ShouldEqual(db.Blogs.OrderBy(x => x.BlogId).First().BlogId);
+                CollectionAssert.AreEquivalent(db.Tags.OrderBy(x => x.TagId).Take(2).Select(x => x.TagId), loadedPost.Tags.Select(x => x.TagId));
             }
         }
     }

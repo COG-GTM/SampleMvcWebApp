@@ -26,6 +26,7 @@
 #endregion
 using System;
 using System.Linq;
+using System.Reflection;
 using DataLayer.DataClasses;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.Startup;
@@ -37,6 +38,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using ServiceLayer.PostServices;
 using ServiceLayer.Startup;
 using Tests.Helpers;
 
@@ -109,7 +111,8 @@ namespace Tests.UnitTests.Group03ServiceLayer
             {
                 var instance = scope.ServiceProvider.GetService<ICrudServices>();
                 ClassicAssert.NotNull(instance);
-                (instance is CrudServices<SampleWebAppDb>).ShouldEqual(true);
+                (instance is CrudServices).ShouldEqual(true);
+                (instance.Context is SampleWebAppDb).ShouldEqual(true);
             }
         }
 
@@ -156,6 +159,34 @@ namespace Tests.UnitTests.Group03ServiceLayer
             }
         }
 
+        [Test]
+        public void Test21AddServiceLayerResolvesEveryServiceControllersUse()
+        {
+            //SETUP
+            var services = new ServiceCollection();
+            services.AddServiceLayer(TestDb.ConnectionString);
+            using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            var controllerTypes = typeof(Program).Assembly.GetTypes()
+                .Where(x => typeof(Controller).IsAssignableFrom(x) && !x.IsAbstract).ToList();
+            var serviceTypes = controllerTypes
+                .SelectMany(x => x.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                .SelectMany(x => x.GetParameters())
+                .Where(x => x.GetCustomAttribute<FromServicesAttribute>() != null)
+                .Select(x => x.ParameterType)
+                .Concat(controllerTypes.SelectMany(x => x.GetConstructors()).SelectMany(x => x.GetParameters()).Select(x => x.ParameterType))
+                .Distinct().ToList();
+
+            //VERIFY
+            CollectionAssert.IsSupersetOf(serviceTypes, new[]
+            {
+                typeof(ICrudServices), typeof(ICrudServicesAsync), typeof(IDetailPostService),
+                typeof(IDetailPostServiceAsync), typeof(SampleWebAppDb)
+            });
+            using (var scope = provider.CreateScope())
+                foreach (var serviceType in serviceTypes)
+                    ClassicAssert.NotNull(scope.ServiceProvider.GetService(serviceType), serviceType.Name);
+        }
+
         //-------------------------------------------------------
         //private helper
 
@@ -173,7 +204,8 @@ namespace Tests.UnitTests.Group03ServiceLayer
                 //ServiceLayer
                 var service1 = scope.ServiceProvider.GetService<ICrudServices>();
                 ClassicAssert.NotNull(service1);
-                (service1 is CrudServices<SampleWebAppDb>).ShouldEqual(true);
+                (service1 is CrudServices).ShouldEqual(true);
+                ClassicAssert.AreSame(db1, service1.Context);
             }
         }
     }
