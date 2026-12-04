@@ -156,7 +156,8 @@ namespace Tests.UnitTests.Group03ServiceLayer
                 //SETUP
                 var service = scope.ServiceProvider.GetRequiredService<IDetailPostServiceAsync>();
                 var db = scope.ServiceProvider.GetRequiredService<DataLayer.DataClasses.SampleWebAppDb>();
-                var original = db.Posts.AsNoTracking().OrderBy(x => x.PostId).First();
+                var original = db.Posts.AsNoTracking().Include(x => x.Tags).OrderBy(x => x.PostId).First();
+                var originalTagIds = original.Tags.Select(x => x.TagId).OrderBy(x => x).ToList();
                 var dto = await service.GetForEditAsync(original.PostId);
                 var chosenTag = dto.UserChosenTags.AllPossibleOptions.Last().Value.ToString("D");
                 dto.UserChosenTags.FinalSelection = new[] { chosenTag };
@@ -170,7 +171,11 @@ namespace Tests.UnitTests.Group03ServiceLayer
                 CheckSingleError(status, "Sorry, but you can't get too excited and include a ! in the title.", "Title");
                 db.ChangeTracker.Entries().Any().ShouldEqual(false);
                 using (var checkDb = TestDb.CreateContext())
-                    checkDb.Posts.Single(x => x.PostId == original.PostId).Title.ShouldEqual(original.Title);
+                {
+                    var stored = checkDb.Posts.Include(x => x.Tags).Single(x => x.PostId == original.PostId);
+                    stored.Title.ShouldEqual(original.Title);
+                    CollectionAssert.AreEqual(originalTagIds, stored.Tags.Select(x => x.TagId).OrderBy(x => x));
+                }
                 reset.Title.ShouldEqual("Bad title!");
                 CollectionAssert.AreEqual(new[] { chosenTag }, reset.UserChosenTags.FinalSelection);
                 CollectionAssert.IsNotEmpty(reset.UserChosenTags.AllPossibleOptions);
