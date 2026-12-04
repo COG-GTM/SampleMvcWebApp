@@ -33,6 +33,14 @@ Controllers/*.cs, App_Start/*, Global.asax.cs, Infrastructure/{ValidationHelper,
 - An EF6-created database (`TagPosts` join table, no `__EFMigrationsHistory`) cannot be upgraded by `InitialCreate` → use a new database.
 - `ResetBlogs` must run inside `CreateExecutionStrategy().Execute(() => { using var tx = BeginTransaction(); ... })`.
 - Do not `pkill -f SampleWebApp` (it kills your own shell); kill the run shell by id.
+- `GenericServicesSimpleSetup` registers `ICrudServices` as the non-generic `GenericServices.PublicButHidden.CrudServices` (not `CrudServices<SampleWebAppDb>`); assert via `service.Context`.
+- Core `ModelStateDictionary` enumerates keys in ordinal-sorted order, not insertion order, so `ReturnModelErrorsAsJson` emits `MyInt` before `MyString` (MVC 5 kept insertion order).
+- `System.Text.Json` escapes `'` as `\u0027` (same as MVC 5 `Json.Encode`), so legacy JSON assertions still match.
+- NUnit 4: classic asserts live in `NUnit.Framework.Legacy.ClassicAssert`; a global `using NUnit.Framework` makes `[Range]` ambiguous with DataAnnotations.
+- Built-in DI throws `InvalidOperationException` ("A suitable constructor for type ...") for private ctors, where Autofac threw `DependencyResolutionException`.
+- `WebApplicationFactory<Program>` runs `ServiceLayerInitialise` at startup: override `ConnectionStrings:SampleWebAppDb` with `UseSetting` or tests hit the app DB.
+- EF Core `First()`/`Take()` without `OrderBy` are non-deterministic on SQL Server; legacy tests that relied on insertion order need an explicit `OrderBy`.
+- `SampleWebApp/Program.cs` had a duplicate `#endregion` (CS1028) after the subB merge.
 
 ## 6. Environment
 SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `SampleWebApp/appsettings.Development.json` and `Tests/appsettings.Test.json` (local container only); `appsettings.json` ships an empty connection string. Overrides: `ConnectionStrings__SampleWebAppDb` (app), `ConnectionStrings__SampleWebAppDbTest` (tests).
