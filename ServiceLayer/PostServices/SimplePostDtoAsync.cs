@@ -40,6 +40,9 @@ namespace ServiceLayer.PostServices
         [Key]
         public int PostId { get; set; }
 
+        [UIHint("HiddenInput")]
+        public int BlogId { get; set; }
+
         public string BloggerName { get; set; }
 
         [MinLength(2), MaxLength(128)]
