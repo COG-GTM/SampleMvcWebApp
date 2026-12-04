@@ -26,10 +26,12 @@
 #endregion
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataLayer.DataClasses.Concrete
 {
-    public class Tag
+    public class Tag : IValidatableObject
     {
         [UIHint("HiddenInput")]
         public int TagId { get; set; }
@@ -48,6 +50,19 @@ namespace DataLayer.DataClasses.Concrete
         public override string ToString()
         {
             return string.Format("TagId: {0}, Name: {1}, Slug: {2}", TagId, Name, Slug);
+        }
+
+        /// <summary>
+        /// This checks the uniqueness of the Slug (note: because we may alter a Tag we need to exclude check against itself).
+        /// The DbContext is provided by SaveChangesWithChecking or by EfCore.GenericServices' validate on save.
+        /// </summary>
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (validationContext.GetService(typeof(DbContext)) is DbContext context
+                && context.Set<Tag>().Any(x => x.TagId != TagId && x.Slug == Slug))
+                yield return new ValidationResult(
+                    string.Format("The Slug on tag '{0}' must be unique and is already being used.", Name),
+                    new[] { nameof(Slug) });
         }
     }
 }
