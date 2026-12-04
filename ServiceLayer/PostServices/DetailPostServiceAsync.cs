@@ -122,7 +122,7 @@ namespace ServiceLayer.PostServices
             post.Tags.Clear();
             foreach (var tag in tags)
                 post.Tags.Add(tag);
-            _db.Entry(post).State = EntityState.Modified;
+            _db.Entry(post).Property(x => x.LastUpdated).IsModified = true;
             return await SaveAndSetMessageAsync(status, "Successfully updated the Post");
         }
 
