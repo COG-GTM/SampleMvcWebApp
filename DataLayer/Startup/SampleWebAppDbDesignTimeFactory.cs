@@ -34,7 +34,7 @@ namespace DataLayer.Startup
     public class SampleWebAppDbDesignTimeFactory : IDesignTimeDbContextFactory<SampleWebAppDb>
     {
         private const string FallbackConnectionString =
-            "Server=localhost,1433;Database=SampleWebAppDb;Integrated Security=true;TrustServerCertificate=true";
+            "Server=localhost,1433;Database=SampleWebAppDb;Integrated Security=true";
 
         public SampleWebAppDb CreateDbContext(string[] args)
         {
