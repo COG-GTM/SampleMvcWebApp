@@ -121,6 +121,64 @@ namespace Tests.UnitTests.Group03ServiceLayer
         }
 
         [Test]
+        public async Task Check22UpdatePostAsyncOk()
+        {
+            using (var scope = _provider.CreateScope())
+            {
+                //SETUP
+                var service = scope.ServiceProvider.GetRequiredService<IDetailPostServiceAsync>();
+                var db = scope.ServiceProvider.GetRequiredService<DataLayer.DataClasses.SampleWebAppDb>();
+                var postId = db.Posts.OrderBy(x => x.PostId).First().PostId;
+                var dto = await service.GetForEditAsync(postId);
+                var allTagIds = dto.UserChosenTags.AllPossibleOptions.Select(x => x.Value.ToString("D")).ToArray();
+
+                //ATTEMPT
+                dto.Title = "Updated async title";
+                dto.UserChosenTags.FinalSelection = allTagIds;
+                var status = await service.UpdateAsync(dto);
+
+                //VERIFY
+                status.IsValid.ShouldEqual(true, string.Join(",", status.Errors));
+                using (var checkDb = TestDb.CreateContext())
+                {
+                    var post = checkDb.Posts.Include(x => x.Tags).Single(x => x.PostId == postId);
+                    post.Title.ShouldEqual("Updated async title");
+                    post.Tags.Count.ShouldEqual(allTagIds.Length);
+                }
+            }
+        }
+
+        [Test]
+        public async Task Check23UpdatePostAsyncTitleExclamationFailsAndResetDtoKeepsSelections()
+        {
+            using (var scope = _provider.CreateScope())
+            {
+                //SETUP
+                var service = scope.ServiceProvider.GetRequiredService<IDetailPostServiceAsync>();
+                var db = scope.ServiceProvider.GetRequiredService<DataLayer.DataClasses.SampleWebAppDb>();
+                var original = db.Posts.AsNoTracking().OrderBy(x => x.PostId).First();
+                var dto = await service.GetForEditAsync(original.PostId);
+                var chosenTag = dto.UserChosenTags.AllPossibleOptions.Last().Value.ToString("D");
+                dto.UserChosenTags.FinalSelection = new[] { chosenTag };
+
+                //ATTEMPT
+                dto.Title = "Bad title!";
+                var status = await service.UpdateAsync(dto);
+                var reset = await service.ResetDtoAsync(dto);
+
+                //VERIFY
+                CheckSingleError(status, "Sorry, but you can't get too excited and include a ! in the title.", "Title");
+                db.ChangeTracker.Entries().Any().ShouldEqual(false);
+                using (var checkDb = TestDb.CreateContext())
+                    checkDb.Posts.Single(x => x.PostId == original.PostId).Title.ShouldEqual(original.Title);
+                reset.Title.ShouldEqual("Bad title!");
+                CollectionAssert.AreEqual(new[] { chosenTag }, reset.UserChosenTags.FinalSelection);
+                CollectionAssert.IsNotEmpty(reset.UserChosenTags.AllPossibleOptions);
+                CollectionAssert.IsNotEmpty(reset.Bloggers.KeyValueList);
+            }
+        }
+
+        [Test]
         public void Check03CreatePostNoBloggerFails()
         {
             using var checkDb = TestDb.CreateContext();
