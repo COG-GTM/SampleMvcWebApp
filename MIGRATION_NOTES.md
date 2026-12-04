@@ -53,7 +53,7 @@ Controllers/*.cs, App_Start/*, Global.asax.cs, Infrastructure/{ValidationHelper,
 - `SampleWebApp/Program.cs` had a duplicate `#endregion` (CS1028) after the subB merge.
 
 ## 6. Environment
-SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `SampleWebApp/appsettings.Development.json` and `Tests/appsettings.Test.json` (local container only); `appsettings.json` ships an empty connection string. Overrides: `ConnectionStrings__SampleWebAppDb` (app), `ConnectionStrings__SampleWebAppDbTest` (tests).
+SQL Server 2022: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<dev password>' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. No password is committed: `appsettings.json` ships an empty connection string and the app/tests read `ConnectionStrings__SampleWebAppDb` / `ConnectionStrings__SampleWebAppDbTest` from the environment (the app fails fast with a clear message if it is missing).
 
 ## 11. BINDING cross-subsession API contract
 Children implement exactly this surface. Deviations must be minimal and listed in the child PR description.
@@ -102,5 +102,5 @@ Children implement exactly this surface. Deviations must be minimal and listed i
 - Routes/URLs and view names are unchanged (`/Blogs`, `/Posts`, `/PostsAsync`, `/Tags`, `/TagsAsync`, `/Posts/Reset`, `/PostsAsync/Reset`, `/Posts/NumPosts`, `/Posts/Delay`, `/Home/{Index,About,Contact,Internals,CodeView}`, `*/CodeView`). TempData keys `message` / `errorMessage` unchanged. Unknown ids return 404.
 
 ### Tests (net10.0, NUnit 4)
-- Read `ConnectionStrings__SampleWebAppDbTest` (env) or `Tests/appsettings.Test.json`; database name `SampleWebAppDb-Test`. Never the app's database.
+- Read `ConnectionStrings__SampleWebAppDbTest` (env); database name `SampleWebAppDb-Test`. Never the app's database.
 - Port all legacy tests; replace Autofac DI tests with equivalent `ServiceCollection` tests; replace `System.Web.Mvc` helpers with ASP.NET Core `ModelStateDictionary` / `JsonResult`.

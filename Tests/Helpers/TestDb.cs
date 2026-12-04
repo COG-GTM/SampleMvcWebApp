@@ -51,14 +51,13 @@ namespace Tests.Helpers
         {
             var config = new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.Test.json", optional: true)
                 .AddEnvironmentVariables()
                 .Build();
 
             var connectionString = config.GetConnectionString("SampleWebAppDbTest");
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new InvalidOperationException(
-                    "No test connection string: set ConnectionStrings__SampleWebAppDbTest or Tests/appsettings.Test.json.");
+                    "No test connection string: set ConnectionStrings__SampleWebAppDbTest (see README).");
 
             var database = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
             if (database != DatabaseName)

@@ -29,7 +29,10 @@ using ServiceLayer.Startup;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddServiceLayer(builder.Configuration.GetConnectionString("SampleWebAppDb"), isAzure: false);
+var connectionString = builder.Configuration.GetConnectionString("SampleWebAppDb");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("No database connection string: set ConnectionStrings__SampleWebAppDb (see README).");
+builder.Services.AddServiceLayer(connectionString, isAzure: false);
 
 var app = builder.Build();
 
