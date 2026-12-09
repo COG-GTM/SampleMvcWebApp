@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: ServiceLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: SampleWebAppDbDesignTimeFactory.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,34 +24,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using System;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
 
-using Autofac;
-using DataLayer.Startup;
-using GenericServices;
-
-namespace ServiceLayer.Startup
+namespace DataLayer.DataClasses
 {
-    public class ServiceLayerModule : Module
+    public class SampleWebAppDbDesignTimeFactory : IDesignTimeDbContextFactory<SampleWebAppDb>
     {
-
-        /// <summary>
-        /// This registers all items in service layer and below
-        /// </summary>
-        /// <param name="builder"></param>
-        protected override void Load(ContainerBuilder builder)
+        public SampleWebAppDb CreateDbContext(string[] args)
         {
-
-            //Now register the DataLayer
-            builder.RegisterModule(new DataLayerModule());
-
-            //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-
-            //and register the GenericServices assembly
-            builder.RegisterAssemblyTypes(typeof(IListService).Assembly).AsImplementedInterfaces();
-
+            var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__" + SampleWebAppDb.NameOfConnectionString)
+                ?? "Server=localhost,1433;Database=SampleWebAppDb;Integrated Security=true;TrustServerCertificate=true";
+            var options = new DbContextOptionsBuilder<SampleWebAppDb>().UseSqlServer(connectionString).Options;
+            return new SampleWebAppDb(options);
         }
-
     }
 }
