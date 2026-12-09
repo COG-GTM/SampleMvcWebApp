@@ -24,12 +24,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using System.Linq;
 using DataLayer.DataClasses;
+using DataLayer.DataClasses.Concrete;
 using DataLayer.Startup;
 using GenericServices.Configuration;
 using GenericServices.Setup;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ServiceLayer.PostServices;
+using StatusGeneric;
 
 namespace ServiceLayer.Startup
 {
@@ -45,12 +49,28 @@ namespace ServiceLayer.Startup
                 new GenericServicesConfig
                 {
                     DirectAccessValidateOnSave = true,
-                    DtoAccessValidateOnSave = true
+                    DtoAccessValidateOnSave = true,
+                    BeforeSaveChanges = CheckTagSlugsAreUnique
                 },
                 typeof(ServiceLayerServiceCollectionExtensions).Assembly);
             services.AddScoped<IDetailPostService, DetailPostService>();
             services.AddScoped<IDetailPostServiceAsync, DetailPostServiceAsync>();
             return services;
+        }
+
+        private static IStatusGeneric CheckTagSlugsAreUnique(DbContext context)
+        {
+            var status = new StatusGenericHandler();
+            var tags = context.Set<Tag>();
+            foreach (var tagToCheck in context.ChangeTracker.Entries<Tag>()
+                         .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
+                         .Select(e => e.Entity).ToList())
+            {
+                if (tagToCheck.Slug != null && tags.Any(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug))
+                    status.AddError(
+                        $"The Slug on tag '{tagToCheck.Name}' must be unique and is already being used.", nameof(Tag.Slug));
+            }
+            return status;
         }
     }
 }

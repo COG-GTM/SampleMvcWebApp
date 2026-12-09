@@ -36,6 +36,10 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - Success messages use EfCore.GenericServices wording (expected difference from legacy).
 - An EF6-created database (`TagPosts` join table, no `__EFMigrationsHistory`) cannot be upgraded by `InitialCreate` → point the app at a new database.
 - Local SQL Server: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=...' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `appsettings.Development.json`; `appsettings.json` ships an empty connection string.
+- `ICrudServices`/`ICrudServicesAsync` save through EfCore.GenericServices' own validation, not `SampleWebAppDb.SaveChangesWithChecking`, so Tag slug uniqueness must also be hooked via `GenericServicesConfig.BeforeSaveChanges`; otherwise a duplicate slug is a `DbUpdateException` (500) instead of the "Slug ... must be unique" validation error.
+- `PerformanceCounter` (Home/Internals) is Windows-only → `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes`.
+- `Error.cshtml`'s `@model System.Web.Mvc.HandleErrorInfo` has no Core equivalent → drop the model; bundles → explicit `<link>`/`<script>` tags under `wwwroot` (`~/Content`, `~/Scripts`).
+- `Posts/Reset` reseeds with new identity values, so scripted POSTs must read Blog/Tag ids from the form instead of hard-coding 1..4.
 
 ## 11. BINDING cross-project API contract
 All three workstreams code against exactly these signatures. Deviations must be minimal and listed in the PR description.
