@@ -67,7 +67,11 @@ namespace ServiceLayer.PostServices
         {
             var status = new StatusGenericHandler();
             var tags = SetupRestOfDto(dto, status);
-            if (!status.IsValid) return status;
+            if (!status.IsValid)
+            {
+                ResetDto(dto);
+                return status;
+            }
 
             var post = new Post();
             dto.CopyToPost(post, tags);
@@ -76,6 +80,7 @@ namespace ServiceLayer.PostServices
             if (!status.IsValid)
             {
                 _db.ChangeTracker.Clear();
+                ResetDto(dto);
                 return status;
             }
             dto.PostId = post.PostId;
@@ -89,7 +94,10 @@ namespace ServiceLayer.PostServices
             var status = new StatusGenericHandler();
             var post = _db.Posts.Include(x => x.Tags).SingleOrDefault(x => x.PostId == dto.PostId);
             if (post == null)
+            {
+                ResetDto(dto);
                 return status.AddError(DetailPostDtoSetup.PostNotFound);
+            }
 
             var tags = SetupRestOfDto(dto, status);
             if (status.IsValid)
@@ -100,6 +108,7 @@ namespace ServiceLayer.PostServices
             if (!status.IsValid)
             {
                 _db.ChangeTracker.Clear();
+                ResetDto(dto);
                 return status;
             }
             dto.LastUpdated = post.LastUpdated;
