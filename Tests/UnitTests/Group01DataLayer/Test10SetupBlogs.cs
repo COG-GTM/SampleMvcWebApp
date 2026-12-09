@@ -26,7 +26,6 @@
 #endregion
 using System;
 using System.Linq;
-using DataLayer.DataClasses;
 using DataLayer.Startup;
 using DataLayer.Startup.Internal;
 using NUnit.Framework;
@@ -36,6 +35,7 @@ namespace Tests.UnitTests.Group01DataLayer
 {
     class Test10SetupBlogs
     {
+
         [Test]
         public void Check01XmlFileLoadOk()
         {
@@ -49,7 +49,6 @@ namespace Tests.UnitTests.Group01DataLayer
             bloggers.Count().ShouldEqual(2);
             bloggers.SelectMany( x => x.Posts).Count().ShouldEqual(3);
             bloggers.SelectMany( x => x.Posts.SelectMany( y => y.Tags)).Distinct().Count().ShouldEqual(3);
-
         }
 
         [Test]
@@ -63,16 +62,15 @@ namespace Tests.UnitTests.Group01DataLayer
 
             //VERIFY
             ex.Message.ShouldStartWith("Could not find the xml file you asked for.");
-
         }
 
         [Test]
         public void Check10BlogsResetSmallOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = TestDb.CreateDb())
             {
                 //SETUP
-                DataLayerInitialise.InitialiseThis(false, true);
+                TestDb.InitialiseThis(true);
 
                 //ATTEMPT
                 DataLayerInitialise.ResetBlogs(db, TestDataSelection.Small);
@@ -87,10 +85,10 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check11BlogsResetMediumOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = TestDb.CreateDb())
             {
                 //SETUP
-                DataLayerInitialise.InitialiseThis(false, true);
+                TestDb.InitialiseThis(true);
 
                 //ATTEMPT
                 DataLayerInitialise.ResetBlogs(db, TestDataSelection.Medium);
@@ -108,10 +106,11 @@ namespace Tests.UnitTests.Group01DataLayer
         public void Check20NullInitialiserOk()
         {
             Check10BlogsResetSmallOk();             //we call this to ensure the database is setup
-            using (var db = new SampleWebAppDb())
+
+            using (var db = TestDb.CreateDb())
             {
                 //SETUP
-                DataLayerInitialise.InitialiseThis(false, false);           //select null initialiser
+                TestDb.InitialiseThis(false);           //select null initialiser
 
                 //ATTEMPT
                 DataLayerInitialise.ResetBlogs(db, TestDataSelection.Small);
