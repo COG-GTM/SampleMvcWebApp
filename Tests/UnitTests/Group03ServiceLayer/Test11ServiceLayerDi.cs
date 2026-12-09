@@ -32,6 +32,7 @@ using DataLayer.Startup;
 using GenericServices;
 using GenericServices.PublicButHidden;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -118,11 +119,27 @@ namespace Tests.UnitTests.Group03ServiceLayer
         public void Test20ViaMvcSetup()
         {
             //SETUP
-            using var factory = new WebApplicationFactory<Program>()
-                .WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:SampleWebAppDb", TestDb.ConnectionString));
+            //Program reads the connection string before Build(), so only an environment variable reaches it in time
+            const string appConnectionVar = "ConnectionStrings__SampleWebAppDb";
+            var previous = Environment.GetEnvironmentVariable(appConnectionVar);
+            Environment.SetEnvironmentVariable(appConnectionVar, TestDb.ConnectionString);
+            try
+            {
+                using var factory = new WebApplicationFactory<Program>();
 
-            //ATTEMPT & VERIFY
-            CheckExampleServicesResolve(factory.Services);
+                //ATTEMPT & VERIFY
+                using (var scope = factory.Services.CreateScope())
+                    scope.ServiceProvider.GetRequiredService<SampleWebAppDb>().Database.GetDbConnection().Database
+                        .ShouldEqual(new SqlConnectionStringBuilder(TestDb.ConnectionString).InitialCatalog);
+                CheckExampleServicesResolve(factory.Services);
+                using var client = factory.CreateClient();
+                var response = client.GetAsync("/Posts").Result;
+                ((int)response.StatusCode).ShouldEqual(200);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(appConnectionVar, previous);
+            }
         }
 
         //-------------------------------------------------------
