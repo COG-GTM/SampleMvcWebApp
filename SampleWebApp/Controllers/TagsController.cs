@@ -58,7 +58,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Tag tag, [FromServices] ICrudServices service)
+        public IActionResult Edit([Bind(nameof(Tag.TagId), nameof(Tag.Name), nameof(Tag.Slug))] Tag tag, [FromServices] ICrudServices service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
