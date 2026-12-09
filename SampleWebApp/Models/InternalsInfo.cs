@@ -25,7 +25,6 @@
 // SOFTWARE.
 #endregion
 using System;
-using System.Diagnostics;
 using System.Threading;
 
 namespace SampleWebApp.Models
@@ -53,9 +52,10 @@ namespace SampleWebApp.Models
             WorkerThreads = workerThreads;
             AvailableThreads = availableThreads;
 
-            AvailableMbytes = (int)new PerformanceCounter("Memory", "Available MBytes", true).RawValue;
-
             HeapMemoryUsedKbytes = (int)(GC.GetTotalMemory(true)/1000);
+
+            var gcMemoryInfo = GC.GetGCMemoryInfo();
+            AvailableMbytes = (int)(Math.Max(0, gcMemoryInfo.TotalAvailableMemoryBytes - gcMemoryInfo.MemoryLoadBytes) / (1024 * 1024));
         }
     }
 }
