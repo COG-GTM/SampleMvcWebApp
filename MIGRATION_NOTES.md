@@ -124,6 +124,7 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 - [A] The blogger dropdown's placeholder `<option>` has no value, so browsers post its text (`--- choose blogger ---`). A curl POST that omits `Bloggers.SelectedValue` fails `[Required]` under the key `Bloggers.SelectedValue`, which the view does not render; post the placeholder text to see the legacy "blogger was not selected" error.
 - [A] Duplicate slugs throw `ValidationException` from `SaveChanges`; `AddServiceLayer` maps it to an invalid status via `GenericServicesConfig.SaveChangesExceptionHandler`, and the post services catch it themselves.
 - [A] With `MultipleActiveResultSets=True`, EF logs "Savepoints are disabled because of MARS" on the `SaveChanges` inside the `ResetBlogs` transaction. It is harmless because the whole reset is one transaction that is rolled back on failure.
+- [A] `dotnet ef` uses `SampleWebAppDbDesignTimeFactory`, which falls back to the legacy LocalDB connection. Against the Docker SQL Server, set `ConnectionStrings__SampleWebAppDb` (with the sa login) before `dotnet tool run dotnet-ef database update`.
 - [A] The Tag slug regex is `\w*`, so slugs with hyphens (e.g. `new-tag`) fail validation. This is legacy behaviour.
 
 ## 13. Evidence
