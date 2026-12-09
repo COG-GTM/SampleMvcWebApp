@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: DataLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: IDetailPostService.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,27 +24,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Runtime.CompilerServices;
-using Autofac;
-using DataLayer.DataClasses;
-using GenericServices;
+using StatusGeneric;
 
-[assembly: InternalsVisibleTo("Tests")]
-
-namespace DataLayer.Startup
+namespace ServiceLayer.PostServices
 {
-    public class DataLayerModule : Module
+    public interface IDetailPostService
     {
+        DetailPostDto GetNew();
 
-        protected override void Load(ContainerBuilder builder)
-        {
+        DetailPostDto GetForEdit(int postId);
 
-            //Autowire the classes with interfaces
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
+        DetailPostDto ResetDto(DetailPostDto dto);
 
-            //set Entity Framework context to instance per lifetime scope. 
-            //This is important as we get one context per lifetime, so all db classes are tracked together.
-            builder.RegisterType<SampleWebAppDb>().As<SampleWebAppDb>().As<IGenericServicesDbContext>().InstancePerLifetimeScope();
-        }
+        IStatusGeneric Create(DetailPostDto dto);
+
+        IStatusGeneric Update(DetailPostDto dto);
     }
 }

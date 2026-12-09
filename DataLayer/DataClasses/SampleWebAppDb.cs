@@ -25,22 +25,18 @@
 // SOFTWARE.
 #endregion
 using System.Collections.Generic;
-using System.Data.Entity;
-using System.Data.Entity.Infrastructure;
-using System.Data.Entity.Validation;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
-using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.DataClasses.Concrete.Helpers;
-using GenericServices;
-
-[assembly: InternalsVisibleTo("Tests")]
+using Microsoft.EntityFrameworkCore;
 
 namespace DataLayer.DataClasses
 {
 
-    public class SampleWebAppDb : DbContext, IGenericServicesDbContext
+    public class SampleWebAppDb : DbContext
     {
         internal const string NameOfConnectionString = "SampleWebAppDb";
 
@@ -48,59 +44,42 @@ namespace DataLayer.DataClasses
         public DbSet<Post> Posts { get; set; }
         public DbSet<Tag> Tags { get; set; }
 
-        public SampleWebAppDb() : base("name=" + NameOfConnectionString) {}
+        public SampleWebAppDb(DbContextOptions<SampleWebAppDb> options) : base(options) { }
 
-        internal SampleWebAppDb(string connectionString) : base(connectionString) { }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Post>()
+                .HasOne(p => p.Blogger)
+                .WithMany(b => b.Posts)
+                .HasForeignKey(p => p.BlogId);
 
+            modelBuilder.Entity<Post>()
+                .HasMany(p => p.Tags)
+                .WithMany(t => t.Posts);
+
+            modelBuilder.Entity<Tag>()
+                .HasIndex(t => t.Slug)
+                .IsUnique();
+        }
 
         /// <summary>
         /// This has been overridden to handle:
         /// a) Updating of modified items (see p194 in DbContext book)
+        /// b) Checking that a Tag's Slug is unique (throws a ValidationException on member Slug if not)
         /// </summary>
-        /// <returns></returns>
-        public override int SaveChanges()
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             HandleChangeTracking();
-            return base.SaveChanges();
+            CheckTagSlugsAreUnique();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
         }
 
-        /// <summary>
-        /// Same for async
-        /// </summary>
-        /// <returns></returns>
-        public override Task<int> SaveChangesAsync()
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             HandleChangeTracking();
-            return base.SaveChangesAsync();
+            await CheckTagSlugsAreUniqueAsync(cancellationToken);
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
-
-        /// <summary>
-        /// This does validations that can only be done at the database level
-        /// </summary>
-        /// <param name="entityEntry"></param>
-        /// <param name="items"></param>
-        /// <returns></returns>
-        protected override DbEntityValidationResult ValidateEntity(DbEntityEntry entityEntry,
-            IDictionary<object, object> items)
-        {
-
-            if (entityEntry.Entity is Tag && (entityEntry.State == EntityState.Added || entityEntry.State == EntityState.Modified))
-            {
-                var tagToCheck = ((Tag)entityEntry.Entity);
-
-                //check for uniqueness of Tag's Slug property (note: because we may alter a Tag we need to exclude check against itself)
-                if (Tags.Any(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug))
-                    return new DbEntityValidationResult(entityEntry,
-                                                        new List<DbValidationError>
-                                                            {
-                                                                new DbValidationError( "Slug",
-                                                                    string.Format( "The Slug on tag '{0}' must be unique and is already being used.", tagToCheck.Name))
-                                                            });
-            }
-
-            return base.ValidateEntity(entityEntry, items);
-        }
-
 
         //--------------------------------------------------
         //private helpers
@@ -110,24 +89,47 @@ namespace DataLayer.DataClasses
         /// </summary>
         private void HandleChangeTracking()
         {
-            //Debug.WriteLine("----------------------------------------------");
-            //foreach (var entity in ChangeTracker.Entries()
-            //.Where(
-            //    e =>
-            //    e.State == EntityState.Added || e.State == EntityState.Modified))
-            //{
-            //    Debug.WriteLine("Entry {0}, state {1}", entity.Entity, entity.State);
-            //}       
-
-            foreach (var entity in ChangeTracker.Entries()
-                                                .Where(
-                                                    e =>
-                                                    e.State == EntityState.Added || e.State == EntityState.Modified))
-            {
-                var trackUpdateClass = entity.Entity as TrackUpdate;
-                if (trackUpdateClass == null) return;
+            foreach (var trackUpdateClass in AddedOrModifiedEntities<TrackUpdate>())
                 trackUpdateClass.UpdateTrackingInfo();
+        }
+
+        private void CheckTagSlugsAreUnique()
+        {
+            foreach (var tagToCheck in AddedOrModifiedEntities<Tag>())
+            {
+                //because we may alter a Tag we need to exclude check against itself
+                if (AddedOrModifiedEntities<Tag>().Any(x => !ReferenceEquals(x, tagToCheck) && x.Slug == tagToCheck.Slug)
+                    || Tags.AsNoTracking().Any(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug))
+                    throw DuplicateSlugException(tagToCheck);
             }
+        }
+
+        private async Task CheckTagSlugsAreUniqueAsync(CancellationToken cancellationToken)
+        {
+            foreach (var tagToCheck in AddedOrModifiedEntities<Tag>())
+            {
+                if (AddedOrModifiedEntities<Tag>().Any(x => !ReferenceEquals(x, tagToCheck) && x.Slug == tagToCheck.Slug)
+                    || await Tags.AsNoTracking().AnyAsync(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug, cancellationToken))
+                    throw DuplicateSlugException(tagToCheck);
+            }
+        }
+
+        private List<T> AddedOrModifiedEntities<T>() where T : class
+        {
+            return ChangeTracker.Entries()
+                .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
+                .Select(e => e.Entity)
+                .OfType<T>()
+                .ToList();
+        }
+
+        private static ValidationException DuplicateSlugException(Tag tag)
+        {
+            return new ValidationException(
+                new ValidationResult(
+                    string.Format("The Slug on tag '{0}' must be unique and is already being used.", tag.Name),
+                    new[] { nameof(Tag.Slug) }),
+                null, tag);
         }
 
     }
