@@ -24,11 +24,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Tests.Helpers
 {
@@ -67,34 +72,25 @@ namespace Tests.Helpers
             }
         }
 
-
-        private class TestController : Controller
+        private static readonly Lazy<IServiceProvider> MvcServices = new Lazy<IServiceProvider>(() =>
         {
-            public ActionResult ValidDateTestModel(TestModel model)
-            {
-                // ReSharper disable once Mvc.ViewNotResolved
-                return View(model);
-            }
-        }
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddMvcCore().AddDataAnnotations();
+            return services.BuildServiceProvider();
+        });
 
         public static ModelStateDictionary ReturnModelState(this TestModel model)
         {
-            var testController = new TestController();
+            var actionContext = new ActionContext(
+                new DefaultHttpContext { RequestServices = MvcServices.Value },
+                new RouteData(),
+                new ActionDescriptor());
 
-            var modelBinder = new ModelBindingContext()
-            {
-                ModelMetadata = ModelMetadataProviders.Current.GetMetadataForType(
-                                  () => model, model.GetType()),
-                ValueProvider = new NameValueCollectionValueProvider(
-                                    new NameValueCollection(), CultureInfo.InvariantCulture)
-            };
-            var binder = new DefaultModelBinder().BindModel(
-                             new ControllerContext(), modelBinder);
-            testController.ModelState.Clear();
-            testController.ModelState.Merge(modelBinder.ModelState);
+            MvcServices.Value.GetRequiredService<IObjectModelValidator>()
+                .Validate(actionContext, null, string.Empty, model);
 
-            var viewResult = (ViewResult) testController.ValidDateTestModel(model);
-            return viewResult.ViewData.ModelState;
+            return actionContext.ModelState;
         }
 
 

@@ -118,7 +118,6 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 - Tests build the DI container via `AddServiceLayer(cs, false)`.
 
 ## 12. Gotchas found during the migration
-(children append here)
 - [A] `ResetBlogs` uses `ExecuteDelete`, so identity values are not reseeded: post/tag/blog ids keep growing after every reset. Tests and curl scripts must read ids from the list pages, never hard-code `/Posts/Edit/1`.
 - [A] `CrudServices` is itself the status object and is scoped: after a failed call, later calls in the same scope keep the old errors (`IsValid == false`). Use a new scope (new request) per operation in tests.
 - [A] The blogger dropdown's placeholder `<option>` has no value, so browsers post its text (`--- choose blogger ---`). A curl POST that omits `Bloggers.SelectedValue` fails `[Required]` under the key `Bloggers.SelectedValue`, which the view does not render; post the placeholder text to see the legacy "blogger was not selected" error.
@@ -130,6 +129,14 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 - [B] The legacy `HostTypeString` setting (Properties/Settings.settings) is now the `HostType` key in `appsettings.json` (`LocalHost`, `WebWiz`, `Azure`); `Azure` turns on `EnableRetryOnFailure`, `WebWiz` stops the database being created.
 - [B] `@Html.Partial(...)` and `@Scripts.Render`/`@Styles.Render` do not exist in Core: views use `<partial name="..."/>` and plain `<script>`/`<link>` tags listing the files the old bundles held. Static file paths are case-sensitive on Linux (`Site.css`, not `site.css`).
 - [B] Details/Edit with an unknown id now return 404; the legacy app rendered a view with a null model.
+- Tests (C): `SaveChangesWithValidation()` without a config rethrows the `ValidationException` from the Tag slug check; pass `IWrappedConfigAndMapper.Config` (registered by `AddServiceLayer`) to get the error as an `IStatusGeneric`.
+- Tests (C): EF Core has no lazy loading here, so `Post.Blogger` is null unless `.Include(x => x.Blogger)` is used; legacy EF6 tests relied on the virtual navigation.
+- Tests (C): `db.Tags.Take(2)` without `OrderBy` is not stable between two queries on SQL Server; order before `Take`.
+- Tests (C): ASP.NET Core `ModelStateDictionary` enumerates keys in ordinal order (`MyInt` before `MyString`), not insertion order, so `ReturnModelErrorsAsJson` key order differs from MVC 5.
+- Tests (C): `System.ComponentModel.DataAnnotations.Validator` stops at a failing `[Required]`; to reproduce MVC's full per-attribute errors use `IObjectModelValidator` from `AddMvcCore().AddDataAnnotations()`.
+- Tests (C): the test fallback connection is built from `SampleWebApp/appsettings.Development.json` with `Initial Catalog = SampleWebAppDb-Test`, so no credentials are duplicated in the test project.
+- Tests (C): `SaveChangesWithValidation` runs `DetectChanges` and then disables auto-detect before `SaveChanges`, so `TrackUpdate.LastUpdated` set in the `SaveChanges` override was never written; `HandleChangeTracking` now calls `ChangeTracker.DetectChanges()` itself.
+- Tests (C): `TestDb` refuses a `ConnectionStrings__SampleWebAppDbTest` whose database name lacks "Test", because the tests reset that database's data.
 
 ## 13. Evidence
 (E2E recording and results added by the parent)
