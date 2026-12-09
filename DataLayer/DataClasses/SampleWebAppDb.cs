@@ -31,6 +31,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.DataClasses.Concrete.Helpers;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataLayer.DataClasses
@@ -71,14 +72,28 @@ namespace DataLayer.DataClasses
         {
             HandleChangeTracking();
             CheckTagSlugsAreUnique();
-            return base.SaveChanges(acceptAllChangesOnSuccess);
+            try
+            {
+                return base.SaveChanges(acceptAllChangesOnSuccess);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } && ex.Entries.Any(e => e.Entity is Tag))
+            {
+                throw DuplicateSlugException(ex.Entries.Select(e => e.Entity).OfType<Tag>().First());
+            }
         }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             HandleChangeTracking();
             await CheckTagSlugsAreUniqueAsync(cancellationToken);
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } && ex.Entries.Any(e => e.Entity is Tag))
+            {
+                throw DuplicateSlugException(ex.Entries.Select(e => e.Entity).OfType<Tag>().First());
+            }
         }
 
         //--------------------------------------------------

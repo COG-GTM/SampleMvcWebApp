@@ -112,6 +112,7 @@ namespace ServiceLayer.PostServices
             post.BlogId = dto.BlogId;
             post.Tags.Clear();
             tags.ForEach(post.Tags.Add);
+            _db.Entry(post).State = EntityState.Modified;
             return await ValidateAndSaveAsync(post, status, DetailPostServiceShared.UpdateSuccessMessage);
         }
 

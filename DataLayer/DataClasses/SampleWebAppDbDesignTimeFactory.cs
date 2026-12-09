@@ -35,7 +35,7 @@ namespace DataLayer.DataClasses
         public SampleWebAppDb CreateDbContext(string[] args)
         {
             var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__" + SampleWebAppDb.NameOfConnectionString)
-                ?? "Server=localhost,1433;Database=SampleWebAppDb;Integrated Security=true;TrustServerCertificate=true";
+                ?? @"Data Source=(localdb)\mssqllocaldb;Initial Catalog=SampleWebAppDb;MultipleActiveResultSets=True;Trusted_Connection=True";
             var options = new DbContextOptionsBuilder<SampleWebAppDb>().UseSqlServer(connectionString).Options;
             return new SampleWebAppDb(options);
         }
