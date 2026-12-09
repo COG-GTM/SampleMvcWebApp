@@ -14,7 +14,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http
 dotnet test   # uses ConnectionStrings__SampleWebAppDbTest (database name must contain "Test")
 ```
 
-The app creates its database on first start; outside Development set `ConnectionStrings__SampleWebAppDb`. EF Core migrations live in `DataLayer/Migrations` (`dotnet tool restore && dotnet tool run dotnet-ef ...`). The .NET 10 database is not an upgrade of a legacy EF6 database: point it at a new database. See `MIGRATION_NOTES.md` for details.
+The app creates its database on first start; outside Development set `ConnectionStrings__SampleWebAppDb`. EF Core migrations live in `DataLayer/Migrations` (`dotnet tool restore && dotnet tool run dotnet-ef database update --project DataLayer`). The .NET 10 database is not an upgrade of a legacy EF6 database: point it at a new database. See `MIGRATION_NOTES.md` for details.
 
 The code for this sample MVC web application, and the associated 
 [GenericServices Framework](https://github.com/JonPSmith/GenericServices) are both an open source project 
