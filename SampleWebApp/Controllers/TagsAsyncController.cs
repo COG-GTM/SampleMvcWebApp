@@ -84,7 +84,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Tag tag, [FromServices] ICrudServicesAsync service)
+        public async Task<IActionResult> Create([Bind(nameof(Tag.Name), nameof(Tag.Slug))] Tag tag, [FromServices] ICrudServicesAsync service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately

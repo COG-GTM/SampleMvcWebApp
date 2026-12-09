@@ -83,7 +83,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Tag tag, [FromServices] ICrudServices service)
+        public IActionResult Create([Bind(nameof(Tag.Name), nameof(Tag.Slug))] Tag tag, [FromServices] ICrudServices service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
