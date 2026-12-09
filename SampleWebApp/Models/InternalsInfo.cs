@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 ﻿#region licence
 // The MIT License (MIT)
 // 
@@ -33,6 +34,7 @@ namespace SampleWebApp.Models
 
         public int AvailableThreads { get; private set; }
 
+        [Display(Name = "GC memory limit (MB)")]
         public int AvailableMbytes { get; private set; }
 
         public int HeapMemoryUsedKbytes { get; private set; }
@@ -47,8 +49,7 @@ namespace SampleWebApp.Models
 
             HeapMemoryUsedKbytes = (int)(GC.GetTotalMemory(true)/1000);
 
-            var memoryInfo = GC.GetGCMemoryInfo();
-            AvailableMbytes = (int)((memoryInfo.TotalAvailableMemoryBytes - memoryInfo.MemoryLoadBytes) / (1024 * 1024));
+            AvailableMbytes = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
         }
     }
 }
