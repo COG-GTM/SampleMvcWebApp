@@ -139,4 +139,6 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 - Tests (C): `TestDb` refuses a `ConnectionStrings__SampleWebAppDbTest` whose database name lacks "Test", because the tests reset that database's data.
 
 ## 13. Evidence
-(E2E recording and results added by the parent)
+- `dotnet build`: 0 errors (AutoMapper NU1903 warnings only). `dotnet test`: 61/61.
+- curl on a fresh DB: all pages 200; `/Posts/Reset` seeds 4 blogs / 17 posts / 8 tags.
+- Browser E2E (recorded, see PR #114 comment) on a fresh `SampleWebAppDb`: lists render; Reset counts; post create (incl. missing-blogger error), edit, delete; duplicate tag slug shows an inline error (no 500); unique tag create/delete; TagsAsync create/edit; edit persisted across an app restart.
