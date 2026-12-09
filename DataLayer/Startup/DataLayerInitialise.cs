@@ -78,7 +78,7 @@ namespace DataLayer.Startup
 
         public static void SeedIfEmpty(SampleWebAppDb context, TestDataSelection selection)
         {
-            if (!context.Blogs.Any())
+            if (!context.Blogs.Any() && !context.Tags.Any())
                 ResetBlogs(context, selection);
         }
 
