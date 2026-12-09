@@ -34,7 +34,7 @@ namespace SampleWebApp.Models
 
         public int AvailableThreads { get; private set; }
 
-        [Display(Name = "GC memory limit (MB)")]
+        [Display(Name = "Memory available to the GC (MB)")]
         public int AvailableMbytes { get; private set; }
 
         public int HeapMemoryUsedKbytes { get; private set; }
