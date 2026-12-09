@@ -43,6 +43,11 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - `PerformanceCounter` (Home/Internals) is Windows-only → `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes`.
 - `Error.cshtml`'s `@model System.Web.Mvc.HandleErrorInfo` has no Core equivalent → drop the model; bundles → explicit `<link>`/`<script>` tags under `wwwroot` (`~/Content`, `~/Scripts`).
 - `Posts/Reset` reseeds with new identity values, so scripted POSTs must read Blog/Tag ids from the form instead of hard-coding 1..4.
+- Tests: NUnit 4 moved `CollectionAssert`/`Assert.AreEqual`/`Assert.GreaterOrEqual` to `NUnit.Framework.Legacy` → use `Assert.That(..., Is.EquivalentTo/GreaterThanOrEqualTo(...))`; `[TestFixtureSetUp]` → `[OneTimeSetUp]`, DB migration once per run in a `[SetUpFixture]`.
+- Tests read only `ConnectionStrings__SampleWebAppDbTest` (fallback: dev connection from `SampleWebApp/appsettings.Development.json` with database `SampleWebAppDb-Test`) and refuse a database name without `Test`, because `ResetBlogs` deletes all rows.
+- The Post↔Tag join is an implicit EF Core many-to-many (no CLR type, no `TagPosts`) → count links with `db.Set<Dictionary<string, object>>(joinEntityType.Name)` instead of raw SQL.
+- `Take(n)` without `OrderBy` returns a different row set from SQL Server per query → order before comparing.
+- `System.Text.Json` escapes `'` as `\u0027` in `JsonResult.Value` serialisation; Core's object validator, like MVC 5, only runs `IValidatableObject.Validate` when all property attributes pass.
 
 ## 11. BINDING cross-project API contract
 All three workstreams code against exactly these signatures. Deviations must be minimal and listed in the PR description.

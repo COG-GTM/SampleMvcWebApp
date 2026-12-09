@@ -19,6 +19,8 @@ namespace Tests.DependencyItems
     {
         private Type _classType;
 
+        public Type ResolvedType { get { return _classType; } }
+
         public void SetType(Type resolvedType)
         {
             _classType = resolvedType;
