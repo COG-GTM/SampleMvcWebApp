@@ -56,7 +56,7 @@ namespace DataLayer.Startup
             if (!canCreateDatabase) return;
 
             db.Database.Migrate();
-            if (!db.Blogs.Any())
+            if (!db.Blogs.Any() && !db.Tags.Any())
                 ResetBlogs(db, TestDataSelection.Medium);
         }
 
