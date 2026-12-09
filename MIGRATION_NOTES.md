@@ -125,6 +125,10 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 - [A] Duplicate slugs throw `ValidationException` from `SaveChanges`; `AddServiceLayer` maps it to an invalid status via `GenericServicesConfig.SaveChangesExceptionHandler`, and the post services catch it themselves.
 - [A] With `MultipleActiveResultSets=True`, EF logs "Savepoints are disabled because of MARS" on the `SaveChanges` inside the `ResetBlogs` transaction. It is harmless because the whole reset is one transaction that is rolled back on failure.
 - [A] The Tag slug regex is `\w*`, so slugs with hyphens (e.g. `new-tag`) fail validation. This is legacy behaviour.
+- [B] Outside Development the app fails fast at startup if `ConnectionStrings:SampleWebAppDb` is empty (it is empty in `appsettings.json`). Set `ConnectionStrings__SampleWebAppDb` in the environment; a `WebApplicationFactory<Program>` test must set it as an environment variable, because `Program` reads it before `Build()`.
+- [B] The legacy `HostTypeString` setting (Properties/Settings.settings) is now the `HostType` key in `appsettings.json` (`LocalHost`, `WebWiz`, `Azure`); `Azure` turns on `EnableRetryOnFailure`, `WebWiz` stops the database being created.
+- [B] `@Html.Partial(...)` and `@Scripts.Render`/`@Styles.Render` do not exist in Core: views use `<partial name="..."/>` and plain `<script>`/`<link>` tags listing the files the old bundles held. Static file paths are case-sensitive on Linux (`Site.css`, not `site.css`).
+- [B] Details/Edit with an unknown id now return 404; the legacy app rendered a view with a null model.
 
 ## 13. Evidence
 (E2E recording and results added by the parent)
