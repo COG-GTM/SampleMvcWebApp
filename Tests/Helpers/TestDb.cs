@@ -26,7 +26,7 @@ namespace Tests.Helpers
         private static string DevelopmentServerWithTestDatabase()
         {
             var webAppDevSettings = new ConfigurationBuilder()
-                .SetBasePath(Path.Combine(TestFileHelpers.GetSolutionDir(), "SampleWebApp"))
+                .SetBasePath(Path.Combine(TestFileHelpers.GetSolutionDirectory(), "SampleWebApp"))
                 .AddJsonFile("appsettings.Development.json", optional: false)
                 .Build();
             var builder = new SqlConnectionStringBuilder(webAppDevSettings.GetConnectionString("SampleWebAppDb"))

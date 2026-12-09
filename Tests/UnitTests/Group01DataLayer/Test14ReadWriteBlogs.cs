@@ -288,7 +288,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 firstPostUntracked.PostId = 0;
                 firstPostUntracked.Title = Guid.NewGuid().ToString();
                 firstPostUntracked.Blogger = db.Blogs.First();
-                firstPostUntracked.Tags = db.Tags.Take(2).ToList();
+                firstPostUntracked.Tags = db.Tags.OrderBy(x => x.TagId).Take(2).ToList();
                 db.Posts.Add(firstPostUntracked);
                 var status = db.SaveChangesWithValidation();
 
@@ -313,7 +313,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 firstPostUntracked.PostId = 0;
                 firstPostUntracked.Title = Guid.NewGuid().ToString();
                 firstPostUntracked.Blogger = db.Blogs.First();
-                firstPostUntracked.Tags = db.Tags.Take(2).ToList();
+                firstPostUntracked.Tags = db.Tags.OrderBy(x => x.TagId).Take(2).ToList();
                 db.Posts.Add(firstPostUntracked);
                 var status = db.SaveChangesWithValidation();
 
@@ -322,7 +322,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 snap.CheckSnapShot(db,1,2);
                 var loadedPost = db.Posts.Include( x => x.Blogger).Include( x => x.Tags).Single(x => x.PostId == firstPostUntracked.PostId);
                 loadedPost.Blogger.BlogId.ShouldEqual(db.Blogs.First().BlogId);
-                Assert.That(loadedPost.Tags.Select(x => x.TagId), Is.EquivalentTo(db.Tags.Take(2).Select(x => x.TagId)));
+                Assert.That(loadedPost.Tags.Select(x => x.TagId), Is.EquivalentTo(db.Tags.OrderBy(x => x.TagId).Take(2).Select(x => x.TagId)));
             }
         }
     }

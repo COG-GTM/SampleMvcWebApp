@@ -229,7 +229,11 @@ namespace Tests.UnitTests.Group06Mvc
             const string order2Json =
                 "{\"errorsDict\":{\"MyString\":{\"errors\":[\"The MyString field is required.\",\"The field MyString must be a string or array type with a minimum length of \\u00272\\u0027.\"]},";
             const string part2 = "\"MyInt\":{\"errors\":[\"The field MyInt must be between 0 and 100.\"]}}}";
-            (json == order1Json + part2 || json == order2Json + part2).ShouldEqual(true);
+            const string myIntFirst = "{\"errorsDict\":{\"MyInt\":{\"errors\":[\"The field MyInt must be between 0 and 100.\"]},";
+            const string myString1Json = "\"MyString\":{\"errors\":[\"The field MyString must be a string or array type with a minimum length of \\u00272\\u0027.\",\"The MyString field is required.\"]}}}";
+            const string myString2Json = "\"MyString\":{\"errors\":[\"The MyString field is required.\",\"The field MyString must be a string or array type with a minimum length of \\u00272\\u0027.\"]}}}";
+            (json == order1Json + part2 || json == order2Json + part2
+                || json == myIntFirst + myString1Json || json == myIntFirst + myString2Json).ShouldEqual(true, json);
         }
 
         //-------------------------------------------------------------------

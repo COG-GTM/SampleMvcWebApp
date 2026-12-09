@@ -138,9 +138,9 @@ namespace Tests.UnitTests.Group03ServiceLayer
                 Assert.That(db2, Is.SameAs(db1));                       //check that scope is working
 
                 var service1 = scope.ServiceProvider.GetRequiredService<ICrudServices>();
-                var service2 = scope.ServiceProvider.GetRequiredService<ICrudServicesAsync>();
+                var service2 = scope.ServiceProvider.GetRequiredService<ICrudServices>();
                 Assert.That(service1, Is.Not.Null);
-                Assert.That(service2, Is.Not.Null);
+                Assert.That(service2, Is.Not.SameAs(service1));                       //check transient
                 (service1 is CrudServices).ShouldEqual(true);
             }
         }

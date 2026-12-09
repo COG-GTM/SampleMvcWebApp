@@ -119,6 +119,12 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 
 ## 12. Gotchas found during the migration
 (children append here)
+- Tests (C): `SaveChangesWithValidation()` without a config rethrows the `ValidationException` from the Tag slug check; pass `IWrappedConfigAndMapper.Config` (registered by `AddServiceLayer`) to get the error as an `IStatusGeneric`.
+- Tests (C): EF Core has no lazy loading here, so `Post.Blogger` is null unless `.Include(x => x.Blogger)` is used; legacy EF6 tests relied on the virtual navigation.
+- Tests (C): `db.Tags.Take(2)` without `OrderBy` is not stable between two queries on SQL Server; order before `Take`.
+- Tests (C): ASP.NET Core `ModelStateDictionary` enumerates keys in ordinal order (`MyInt` before `MyString`), not insertion order, so `ReturnModelErrorsAsJson` key order differs from MVC 5.
+- Tests (C): `System.ComponentModel.DataAnnotations.Validator` stops at a failing `[Required]`; to reproduce MVC's full per-attribute errors use `IObjectModelValidator` from `AddMvcCore().AddDataAnnotations()`.
+- Tests (C): the test fallback connection is built from `SampleWebApp/appsettings.Development.json` with `Initial Catalog = SampleWebAppDb-Test`, so no credentials are duplicated in the test project.
 
 ## 13. Evidence
 (E2E recording and results added by the parent)
