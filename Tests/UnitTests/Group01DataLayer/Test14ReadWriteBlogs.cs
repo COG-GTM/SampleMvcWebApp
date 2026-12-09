@@ -222,7 +222,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 //VERIFY
                 status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db);
-                Assert.That(db.Posts.First().LastUpdated.Subtract(originalDateTime).TotalMilliseconds, Is.GreaterThanOrEqualTo(400));
+                Assert.That(db.Posts.AsNoTracking().Single(x => x.PostId == firstPost.PostId).LastUpdated.Subtract(originalDateTime).TotalMilliseconds, Is.GreaterThanOrEqualTo(400));
             }
         }
 

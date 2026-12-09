@@ -91,6 +91,7 @@ namespace DataLayer.DataClasses
         {
             foreach (var trackUpdateClass in AddedOrModifiedEntities<TrackUpdate>())
                 trackUpdateClass.UpdateTrackingInfo();
+            ChangeTracker.DetectChanges();
         }
 
         private void CheckTagSlugsAreUnique()
