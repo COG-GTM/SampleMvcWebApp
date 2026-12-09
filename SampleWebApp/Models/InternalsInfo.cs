@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 ﻿#region licence
 // The MIT License (MIT)
 // 
@@ -24,10 +25,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System;
-using System.Diagnostics;
-using System.Threading;
-
 namespace SampleWebApp.Models
 {
     public class InternalsInfo
@@ -37,25 +34,22 @@ namespace SampleWebApp.Models
 
         public int AvailableThreads { get; private set; }
 
+        [Display(Name = "Memory available to the GC (MB)")]
         public int AvailableMbytes { get; private set; }
 
         public int HeapMemoryUsedKbytes { get; private set; }
 
         public InternalsInfo()
         {
-            int workerThreads;
-            int completionPortThreads;
-            ThreadPool.GetMaxThreads(out workerThreads, out completionPortThreads);
-
-            int availableThreads;
-            ThreadPool.GetAvailableThreads(out availableThreads, out completionPortThreads);
+            ThreadPool.GetMaxThreads(out var workerThreads, out _);
+            ThreadPool.GetAvailableThreads(out var availableThreads, out _);
 
             WorkerThreads = workerThreads;
             AvailableThreads = availableThreads;
 
-            AvailableMbytes = (int)new PerformanceCounter("Memory", "Available MBytes", true).RawValue;
-
             HeapMemoryUsedKbytes = (int)(GC.GetTotalMemory(true)/1000);
+
+            AvailableMbytes = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
         }
     }
 }
