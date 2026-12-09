@@ -7,7 +7,7 @@ SampleMvcWebApp is an ASP.NET Core MVC web site, running on .NET 10 with Entity 
 
 ### Running locally (.NET 10)
 
-Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and a SQL Server instance (LocalDB on Windows, or SQL Server in Docker on Linux/macOS).
+Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and a SQL Server instance. The checked-in settings target the Docker container below; to use LocalDB or another server, change both connection strings listed after the commands.
 
 ```bash
 docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Str0ng!Passw0rd' -e MSSQL_PID=Developer \
@@ -17,7 +17,7 @@ dotnet test
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http://localhost:5000
 ```
 
-The connection string `ConnectionStrings:SampleWebAppDb` lives in `SampleWebApp/appsettings.Development.json`.
+The app connection string `ConnectionStrings:SampleWebAppDb` lives in `SampleWebApp/appsettings.Development.json`; the tests use `ConnectionStrings:SampleWebAppDbTest` in `Tests/appsettings.json` (database `SampleWebAppDb-Test`).
 On startup the app applies the EF Core migrations (`DataLayer/Migrations`) and seeds the database from the XML seed data if it is empty.
 To change the model, add a migration with `dotnet tool restore && dotnet ef migrations add <Name> --project DataLayer`.
 
