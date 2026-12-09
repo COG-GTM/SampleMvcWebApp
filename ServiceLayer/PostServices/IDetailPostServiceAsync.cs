@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: DataLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: IDetailPostServiceAsync.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,27 +24,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Runtime.CompilerServices;
-using Autofac;
-using DataLayer.DataClasses;
-using GenericServices;
+using System.Threading.Tasks;
+using StatusGeneric;
 
-[assembly: InternalsVisibleTo("Tests")]
-
-namespace DataLayer.Startup
+namespace ServiceLayer.PostServices
 {
-    public class DataLayerModule : Module
+    public interface IDetailPostServiceAsync
     {
-
-        protected override void Load(ContainerBuilder builder)
-        {
-
-            //Autowire the classes with interfaces
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-
-            //set Entity Framework context to instance per lifetime scope. 
-            //This is important as we get one context per lifetime, so all db classes are tracked together.
-            builder.RegisterType<SampleWebAppDb>().As<SampleWebAppDb>().As<IGenericServicesDbContext>().InstancePerLifetimeScope();
-        }
+        Task<DetailPostDtoAsync> GetDetailAsync(int postId);
+        Task<DetailPostDtoAsync> GetCreateDtoAsync();
+        Task<IStatusGeneric> CreateAsync(DetailPostDtoAsync dto);
+        Task<IStatusGeneric> UpdateAsync(DetailPostDtoAsync dto);
+        Task<DetailPostDtoAsync> ResetDtoAsync(DetailPostDtoAsync dto);
     }
 }

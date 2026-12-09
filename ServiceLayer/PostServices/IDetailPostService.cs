@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: ServiceLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: IDetailPostService.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,34 +24,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using StatusGeneric;
 
-using Autofac;
-using DataLayer.Startup;
-using GenericServices;
-
-namespace ServiceLayer.Startup
+namespace ServiceLayer.PostServices
 {
-    public class ServiceLayerModule : Module
+    public interface IDetailPostService
     {
-
-        /// <summary>
-        /// This registers all items in service layer and below
-        /// </summary>
-        /// <param name="builder"></param>
-        protected override void Load(ContainerBuilder builder)
-        {
-
-            //Now register the DataLayer
-            builder.RegisterModule(new DataLayerModule());
-
-            //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-
-            //and register the GenericServices assembly
-            builder.RegisterAssemblyTypes(typeof(IListService).Assembly).AsImplementedInterfaces();
-
-        }
-
+        DetailPostDto GetDetail(int postId);
+        DetailPostDto GetCreateDto();
+        IStatusGeneric Create(DetailPostDto dto);
+        IStatusGeneric Update(DetailPostDto dto);
+        DetailPostDto ResetDto(DetailPostDto dto);
     }
 }

@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: EfConfiguration.cs
-// Date Created: 2014/08/14
+// Filename: DataLayerServiceCollectionExtensions.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,25 +24,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using DataLayer.DataClasses;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
-using System.Data.Entity;
-using System.Data.Entity.SqlServer;
-
-namespace DataLayer.DataClasses
+namespace DataLayer.Startup
 {
-    public class EfConfiguration : DbConfiguration
+    public static class DataLayerServiceCollectionExtensions
     {
         /// <summary>
-        /// This flag should be set to true if we are working with an Azure database.
-        /// It should be set before EF uses the configuration, i.e. beofre the first access 
+        /// Registers the SampleWebAppDb as a scoped DbContext
         /// </summary>
-        public static bool IsAzure { get; internal set; }
-
-        public EfConfiguration()
+        /// <param name="isAzure">true if running on azure (enables the retry-on-failure execution strategy)</param>
+        public static IServiceCollection AddDataLayer(this IServiceCollection services, string connectionString, bool isAzure)
         {
-            if (IsAzure)
-                SetExecutionStrategy("System.Data.SqlClient", () => new SqlAzureExecutionStrategy());
+            services.AddDbContext<SampleWebAppDb>(options =>
+                options.UseSqlServer(connectionString, sqlOptions =>
+                {
+                    if (isAzure)
+                        sqlOptions.EnableRetryOnFailure();
+                }));
+            return services;
         }
-
     }
 }
