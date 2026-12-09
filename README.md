@@ -21,8 +21,9 @@ See [NuGet Package Page](https://www.nuget.org/packages/GenericServices/) for mo
 
 Requires the .NET 10 SDK and SQL Server (for example the `mcr.microsoft.com/mssql/server:2022-latest` Docker image).
 
- - Set the `SampleWebAppDb` connection string in `SampleWebApp/appsettings.Development.json`, user secrets or the
-   `ConnectionStrings__SampleWebAppDb` environment variable.
+ - Set the `SampleWebAppDb` connection string with user secrets
+   (`dotnet user-secrets set ConnectionStrings:SampleWebAppDb "<connection string>" --project SampleWebApp`)
+   or the `ConnectionStrings__SampleWebAppDb` environment variable.
  - `dotnet build SampleWebApp.sln`
  - `ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http://localhost:5000`
    creates the database through the EF Core migrations and seeds it on first start.

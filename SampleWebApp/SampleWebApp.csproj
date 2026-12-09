@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <RootNamespace>SampleWebApp</RootNamespace>
+    <UserSecretsId>SampleWebApp-net10</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

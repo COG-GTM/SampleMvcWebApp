@@ -6,9 +6,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 var hostType = builder.Configuration.GetValue("HostType", HostTypes.LocalHost);
 builder.Services.AddControllersWithViews();
-builder.Services.AddServiceLayer(
-    builder.Configuration.GetConnectionString(SampleWebAppDb.ConnectionStringName),
-    hostType == HostTypes.Azure);
+var connectionString = builder.Configuration.GetConnectionString(SampleWebAppDb.ConnectionStringName);
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        $"Set the {SampleWebAppDb.ConnectionStringName} connection string with user secrets or ConnectionStrings__{SampleWebAppDb.ConnectionStringName}.");
+builder.Services.AddServiceLayer(connectionString, hostType == HostTypes.Azure);
 
 var app = builder.Build();
 

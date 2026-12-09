@@ -1,9 +1,7 @@
 ﻿using System;
-using System.IO;
 using DataLayer.DataClasses;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 
 namespace Tests.Helpers
 {
@@ -21,13 +19,8 @@ namespace Tests.Helpers
         {
             var connectionString = Environment.GetEnvironmentVariable(ConnectionStringEnvironmentVariable);
             if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                var devAppConnection = new ConfigurationBuilder()
-                    .AddJsonFile(FindDevelopmentAppSettings())
-                    .Build()
-                    .GetConnectionString(SampleWebAppDb.ConnectionStringName);
-                connectionString = new SqlConnectionStringBuilder(devAppConnection) { InitialCatalog = DefaultDatabaseName }.ConnectionString;
-            }
+                throw new InvalidOperationException(
+                    $"Set {ConnectionStringEnvironmentVariable} to a SQL Server connection string for a test database, e.g. one with Database={DefaultDatabaseName}.");
 
             var databaseName = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
             if (databaseName.IndexOf("test", StringComparison.OrdinalIgnoreCase) < 0)
@@ -36,16 +29,5 @@ namespace Tests.Helpers
             return connectionString;
         }
 
-        private static string FindDevelopmentAppSettings()
-        {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            {
-                var candidate = Path.Combine(dir.FullName, "SampleWebApp", "appsettings.Development.json");
-                if (File.Exists(candidate))
-                    return candidate;
-            }
-            throw new FileNotFoundException(
-                $"Set {ConnectionStringEnvironmentVariable} or provide SampleWebApp/appsettings.Development.json to locate the test SQL Server.");
-        }
     }
 }

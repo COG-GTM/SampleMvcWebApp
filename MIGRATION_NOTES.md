@@ -35,7 +35,7 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - A failed `CreateAndSave`/`UpdateAndSave` leaves the entity tracked → `ChangeTracker.Clear()` before re-reading.
 - Success messages use EfCore.GenericServices wording (expected difference from legacy).
 - An EF6-created database (`TagPosts` join table, no `__EFMigrationsHistory`) cannot be upgraded by `InitialCreate` → point the app at a new database.
-- Local SQL Server: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=...' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `appsettings.Development.json`; `appsettings.json` ships an empty connection string.
+- Local SQL Server: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=...' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. No password is committed: `appsettings.json` ships an empty connection string and the app reads `SampleWebAppDb` from user secrets or `ConnectionStrings__SampleWebAppDb` (startup fails fast when it is empty).
 - Tag slug uniqueness lives in `Tag : IValidatableObject` and reads the `DbContext` from `ValidationContext.GetService(typeof(DbContext))` (EfCore.GenericServices supplies it; `SaveChangesWithChecking` does the same), so `ICrudServices.CreateAndSave`/`UpdateAndSave` return the legacy slug error instead of throwing `DbUpdateException` on `IX_Tags_Slug`.
 - An explicit `Microsoft.Extensions.Logging.Abstractions` 10.0.0 next to EF Core 10.0.x fails restore with NU1605 (downgrade) → rely on the transitive reference.
 - `dotnet new tool-manifest` (SDK 10) writes `dotnet-tools.json` at the repo root; move it to `.config/`.
@@ -44,7 +44,7 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - `Error.cshtml`'s `@model System.Web.Mvc.HandleErrorInfo` has no Core equivalent → drop the model; bundles → explicit `<link>`/`<script>` tags under `wwwroot` (`~/Content`, `~/Scripts`).
 - `Posts/Reset` reseeds with new identity values, so scripted POSTs must read Blog/Tag ids from the form instead of hard-coding 1..4.
 - Tests: NUnit 4 moved `CollectionAssert`/`Assert.AreEqual`/`Assert.GreaterOrEqual` to `NUnit.Framework.Legacy` → use `Assert.That(..., Is.EquivalentTo/GreaterThanOrEqualTo(...))`; `[TestFixtureSetUp]` → `[OneTimeSetUp]`, DB migration once per run in a `[SetUpFixture]`.
-- Tests read only `ConnectionStrings__SampleWebAppDbTest` (fallback: dev connection from `SampleWebApp/appsettings.Development.json` with database `SampleWebAppDb-Test`) and refuse a database name without `Test`, because `ResetBlogs` deletes all rows.
+- Tests read only `ConnectionStrings__SampleWebAppDbTest` (required, e.g. database `SampleWebAppDb-Test`) and refuse a database name without `Test`, because `ResetBlogs` deletes all rows.
 - The Post↔Tag join is an implicit EF Core many-to-many (no CLR type, no `TagPosts`) → count links with `db.Set<Dictionary<string, object>>(joinEntityType.Name)` instead of raw SQL.
 - `Take(n)` without `OrderBy` returns a different row set from SQL Server per query → order before comparing.
 - `System.Text.Json` escapes `'` as `\u0027` in `JsonResult.Value` serialisation; Core's object validator, like MVC 5, only runs `IValidatableObject.Validate` when all property attributes pass.
@@ -133,4 +133,4 @@ public partial class Program { }   // for WebApplicationFactory in tests
 Config: `ConnectionStrings:SampleWebAppDb`, `HostType` (`LocalHost` | `WebWiz` | `Azure`; `canCreateDatabase = HostType != WebWiz`, `isAzure = HostType == Azure`).
 
 ### Tests
-Read `ConnectionStrings__SampleWebAppDbTest` (default: the dev container, database `SampleWebAppDb-Test`); never the app's `ConnectionStrings__SampleWebAppDb`.
+Read `ConnectionStrings__SampleWebAppDbTest` (required; e.g. database `SampleWebAppDb-Test` on the dev container); never the app's `ConnectionStrings__SampleWebAppDb`.
