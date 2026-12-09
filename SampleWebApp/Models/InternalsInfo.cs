@@ -55,7 +55,7 @@ namespace SampleWebApp.Models
             HeapMemoryUsedKbytes = (int)(GC.GetTotalMemory(true)/1000);
 
             var gcMemoryInfo = GC.GetGCMemoryInfo();
-            AvailableMbytes = (int)((gcMemoryInfo.TotalAvailableMemoryBytes - gcMemoryInfo.MemoryLoadBytes) / (1024 * 1024));
+            AvailableMbytes = (int)(Math.Max(0, gcMemoryInfo.TotalAvailableMemoryBytes - gcMemoryInfo.MemoryLoadBytes) / (1024 * 1024));
         }
     }
 }
