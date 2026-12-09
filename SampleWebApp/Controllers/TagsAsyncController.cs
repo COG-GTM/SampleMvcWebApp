@@ -65,7 +65,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Tag tag, [FromServices] ICrudServicesAsync service)
+        public async Task<IActionResult> Edit([Bind(nameof(Tag.TagId), nameof(Tag.Slug), nameof(Tag.Name))] Tag tag, [FromServices] ICrudServicesAsync service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
@@ -90,7 +90,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Tag tag, [FromServices] ICrudServicesAsync service)
+        public async Task<IActionResult> Create([Bind(nameof(Tag.TagId), nameof(Tag.Slug), nameof(Tag.Name))] Tag tag, [FromServices] ICrudServicesAsync service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately

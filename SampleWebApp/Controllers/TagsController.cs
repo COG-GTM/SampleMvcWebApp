@@ -63,7 +63,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Tag tag, [FromServices] ICrudServices service)
+        public IActionResult Edit([Bind(nameof(Tag.TagId), nameof(Tag.Slug), nameof(Tag.Name))] Tag tag, [FromServices] ICrudServices service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
@@ -88,7 +88,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Tag tag, [FromServices] ICrudServices service)
+        public IActionResult Create([Bind(nameof(Tag.TagId), nameof(Tag.Slug), nameof(Tag.Name))] Tag tag, [FromServices] ICrudServices service)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
