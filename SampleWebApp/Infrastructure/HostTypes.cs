@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: FilterConfig.cs
-// Date Created: 2014/05/20
+// Filename: HostTypes.cs
+// Date Created: 2026/12/08
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,16 +24,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Web;
-using System.Web.Mvc;
-
-namespace SampleWebApp
+namespace SampleWebApp.Infrastructure
 {
-    public class FilterConfig
-    {
-        public static void RegisterGlobalFilters(GlobalFilterCollection filters)
-        {
-            filters.Add(new HandleErrorAttribute());
-        }
-    }
+    public enum HostTypes { NotSet, LocalHost, WebWiz, Azure };
 }

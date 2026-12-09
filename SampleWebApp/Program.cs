@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: RouteConfig.cs
-// Date Created: 2014/05/20
+// Filename: Program.cs
+// Date Created: 2026/12/08
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,26 +24,39 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-using System.Web.Mvc;
-using System.Web.Routing;
+using SampleWebApp.Infrastructure;
+using ServiceLayer.Startup;
 
-namespace SampleWebApp
+var builder = WebApplication.CreateBuilder(args);
+
+var hostType = builder.Configuration.GetValue("HostType", HostTypes.NotSet);
+var connectionString = builder.Configuration.GetConnectionString("SampleWebAppDb");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "No connection string 'SampleWebAppDb' found. Set it in appsettings.Development.json or the ConnectionStrings__SampleWebAppDb environment variable.");
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddServiceLayer(connectionString, hostType == HostTypes.Azure);
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
 {
-    public class RouteConfig
-    {
-        public static void RegisterRoutes(RouteCollection routes)
-        {
-            routes.IgnoreRoute("{resource}.axd/{*pathInfo}");
-
-            routes.MapRoute(
-                name: "Default",
-                url: "{controller}/{action}/{id}",
-                defaults: new { controller = "Home", action = "Index", id = UrlParameter.Optional }
-            );
-        }
-    }
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+    app.UseHttpsRedirection();
 }
+
+app.UseStaticFiles();
+app.UseRouting();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+//WebWiz does not allow drop/create database
+ServiceLayerInitialise.InitialiseThis(app.Services, hostType != HostTypes.WebWiz);
+
+app.Run();
+
+public partial class Program { }
