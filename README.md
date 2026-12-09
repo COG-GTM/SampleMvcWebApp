@@ -14,7 +14,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http
 dotnet test   # uses ConnectionStrings__SampleWebAppDbTest (database name must contain "Test")
 ```
 
-The app creates its database on first start; outside Development set `ConnectionStrings__SampleWebAppDb`. EF Core migrations live in `DataLayer/Migrations` (`dotnet tool restore && dotnet tool run dotnet-ef database update --project DataLayer`). The .NET 10 database is not an upgrade of a legacy EF6 database: point it at a new database. See `MIGRATION_NOTES.md` for details.
+The app creates its database on first start; outside Development set `ConnectionStrings__SampleWebAppDb`. EF Core migrations live in `DataLayer/Migrations` (`dotnet tool restore && dotnet tool run dotnet-ef database update --project DataLayer`; set `ConnectionStrings__SampleWebAppDb` first, otherwise the design-time factory targets LocalDB). The .NET 10 database is not an upgrade of a legacy EF6 database: point it at a new database. See `MIGRATION_NOTES.md` for details.
 
 The code for this sample MVC web application, and the associated 
 [GenericServices Framework](https://github.com/JonPSmith/GenericServices) are both an open source project 
@@ -24,10 +24,7 @@ under the [MIT licence](http://opensource.org/licenses/MIT).
 This code is available as a [live web site](http://samplemvcwebapp.net/) which includes explanations 
 of the code - see an example of this on the [Posts code explanation](http://samplemvcwebapp.net/Posts/CodeView) page.
 
-The GenericService Framework is available on [GitHub](https://github.com/JonPSmith/GenericServices) and soon via NuGet (when the release is stable).
-
-**GenericServices is now available on NuGet.**
-See [NuGet Package Page](https://www.nuget.org/packages/GenericServices/) for more details.
+This version uses [EfCore.GenericServices](https://github.com/JonPSmith/EfCore.GenericServices), available on [NuGet](https://www.nuget.org/packages/EfCore.GenericServices/).
 
 **An additinal, more complex example is now available.** 
 Visit [Complex.SampleMvcWebApp](http://complex.samplemvcwebapp.net/) to see more.
