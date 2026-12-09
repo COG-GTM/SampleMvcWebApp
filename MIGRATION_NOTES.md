@@ -1,0 +1,124 @@
+# SampleMvcWebApp → ASP.NET Core MVC / .NET 10 migration notes
+
+## 1. Target stack
+| Layer | Legacy (master) | Target |
+|---|---|---|
+| Runtime | .NET Framework 4.5.1 | net10.0 (SDK-style projects) |
+| Web | ASP.NET MVC 5, Global.asax, App_Start, Web.config | ASP.NET Core MVC, `Program.cs` minimal hosting, appsettings*.json |
+| Data | EF6, `CreateDatabaseIfNotExists` | EF Core 10 (SqlServer), migrations (`InitialCreate`) |
+| CRUD | GenericServices 1.0.9 (`IListService`, `ICreateService`, ...) | EfCore.GenericServices 10.0.0 (`ICrudServices`, `ICrudServicesAsync`) |
+| Mapping | AutoMapper (old) | AutoMapper **14.0.0** (pinned) |
+| DI | Autofac modules + `DiModelBinder` | built-in `IServiceCollection` + `[FromServices]` |
+| Logging | log4net | `Microsoft.Extensions.Logging` |
+| Tests | NUnit 2.6.3 (54 tests) | NUnit 4, current Moq, `dotnet test` |
+
+## 2. Projects
+DataLayer, BizLayer, ServiceLayer, SampleWebApp, Tests. BizLayer is not in `SampleWebApp.sln` on master; add it.
+
+## 3. Files using System.Web / MVC5-only APIs (from grep)
+- `SampleWebApp/Global.asax(.cs)`, `App_Start/{RouteConfig,FilterConfig,BundleConfig}.cs` → delete, replaced by `Program.cs`.
+- `SampleWebApp/Infrastructure/{DiModelBinder,WebUiInitialise,JsonNetResult}.cs` → delete (built-in DI / `JsonResult`).
+- `SampleWebApp/Infrastructure/ValidationHelper.cs` → port to Core `ModelStateDictionary` + `IStatusGeneric` (see §11).
+- All controllers (`System.Web.Mvc`, `MvcHtmlString` in Posts/Tags delete paths) → `Microsoft.AspNetCore.Mvc`, `HtmlString`.
+- `Views/Shared/Error.cshtml`, `Views/Posts/CodeView.cshtml` (`System.Web` helpers), `Views/Web.config` → `_ViewImports.cshtml` + tag helpers.
+- `Tests/Helpers/{JsonHelper,ModelStateTester}.cs` → Core `JsonResult` / `ModelStateDictionary`.
+- Identity, OWIN and SignalR are referenced but unused → remove.
+
+## 4. Legacy baseline (verified on Windows, master; not re-run)
+Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and `/Posts/Reset` seeds 4 blogs / 17 posts / 8 tags (2 of the XML's 10 tags are unreferenced, expected). No Blog Details page exists. Post Create's Bloggers/Tags labels have a pre-existing a11y warning.
+
+## 5. Local environment
+SQL Server 2022 in Docker:
+`docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Str0ng!Passw0rd' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`
+The `sa` password lives only in `SampleWebApp/appsettings.Development.json` (dev container); `appsettings.json` ships an empty connection string. Override with `ConnectionStrings__SampleWebAppDb`.
+
+## 6. Run / build / test
+- `dotnet build` (0 errors; NU1903 from AutoMapper 14 accepted)
+- `dotnet test` (uses its own DB, see §11.6)
+- `ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http://localhost:5000`
+
+## 7. Database
+- EF Core migrations in `DataLayer/Migrations` (`InitialCreate`); tool manifest `.config/dotnet-tools.json` (`dotnet-ef`).
+- An EF6-created database cannot be upgraded by `InitialCreate` (EF6 `TagPosts` join table, no `__EFMigrationsHistory`). Use a new database.
+
+## 8. Known web-port gotchas
+- `@Html.Label("Tags", htmlAttributes: ...)` doesn't compile in Core.
+- `EditorFor(m => m.Title)` emits no `data-val-*` because of the `ViewBag.Title` collision → use `<input asp-for="Title">`.
+- Core's validation visitor reads computed getters: `TagNames => Tags.Select(...)` 500s on POST → `(Tags ?? []).Select(...)`.
+- A failed `CreateAndSave`/`UpdateAndSave` leaves the entity tracked → `ChangeTracker.Clear()` before re-reading in the same scope.
+- Success messages now use EfCore.GenericServices wording (expected difference).
+- AutoMapper 15/16 throw `MethodAccessException` inside EfCore.GenericServices → pin 14.0.0.
+- Namespaces: `GenericServices.Configuration` (GenericServicesConfig), `GenericServices.Setup` (GenericServicesSimpleSetup), `StatusGeneric` (IStatusGeneric).
+
+## 9. Review items pre-empted
+- `ResetBlogs` runs inside `db.Database.CreateExecutionStrategy().Execute(() => { using var tx = db.Database.BeginTransaction(); ... tx.Commit(); })`.
+- `UseExceptionHandler` + `UseHsts` + `UseHttpsRedirection` outside Development.
+- Tests use their own connection string/database (§11.6).
+- §7 EF6-database note.
+
+## 10. Work split
+- A — DataLayer, BizLayer, ServiceLayer (owns `DataLayer/Migrations/InitialCreate`).
+- B — SampleWebApp.
+- C — Tests.
+
+## 11. BINDING cross-subsession API contract
+Deviations must be minimal and listed in the PR description.
+
+### 11.1 DataLayer (namespace `DataLayer.DataClasses`, `DataLayer.DataClasses.Concrete`, `DataLayer.Startup`)
+- Entities keep names and properties: `Blog {BlogId, Name, EmailAddress, Posts}`, `Post : TrackUpdate, IValidatableObject {PostId, Title, Content, BlogId, Blogger, Tags}`, `Tag {TagId, Slug, Name, Posts}`; Post↔Tag many-to-many via skip navigations. Data annotations and `Post.Validate` rules unchanged.
+- `public class SampleWebAppDb : DbContext` with `public SampleWebAppDb(DbContextOptions<SampleWebAppDb> options)`, `DbSet<Blog> Blogs`, `DbSet<Post> Posts`, `DbSet<Tag> Tags`. `SaveChanges`/`SaveChangesAsync` call `TrackUpdate.UpdateTrackingInfo()` on added/modified entities.
+- Tag slug uniqueness: unique index on `Tag.Slug` plus a check in SaveChanges; through `ICrudServices` a duplicate slug yields `IsValid == false` with error `"The Slug on tag '<Name>' must be unique and is already being used."` on member `Slug` (no exception reaches controllers).
+- `public enum TestDataSelection { Small = 0, Medium = 1 }`
+- `public static class DataLayerInitialise`:
+  - `void InitialiseThis(IServiceProvider services, bool canCreateDatabase)` — when `canCreateDatabase`, applies migrations (`Database.Migrate()`); seeds nothing (legacy DB starts empty).
+  - `void ResetBlogs(SampleWebAppDb db, TestDataSelection selection)` — transactional (§9); Medium = 4 blogs / 17 posts / 8 used tags.
+
+### 11.2 ServiceLayer (namespace `ServiceLayer.Startup`)
+- `public static IServiceCollection AddServiceLayer(this IServiceCollection services, string connectionString, bool isAzure)` — registers `SampleWebAppDb` (SqlServer; `EnableRetryOnFailure` when `isAzure`), EfCore.GenericServices (`ICrudServices`, `ICrudServicesAsync`) scanning the ServiceLayer DTO assembly, and the post services below.
+- `public static class ServiceLayerInitialise { void InitialiseThis(IServiceProvider services, bool canCreateDatabase); }` — delegates to `DataLayerInitialise.InitialiseThis`.
+
+### 11.3 DTOs (namespaces unchanged: `ServiceLayer.BlogServices`, `ServiceLayer.TagServices`, `ServiceLayer.PostServices`, `ServiceLayer.UiClasses`)
+- `BlogListDto : ILinkToEntity<Blog> {BlogId, Name, EmailAddress, PostsCount}`
+- `TagListDto : ILinkToEntity<Tag> {TagId, Name, Slug, PostsCount}`
+- `SimplePostDto` / `SimplePostDtoAsync : ILinkToEntity<Post>` — same public properties as legacy (list/detail/delete views).
+- `DetailPostDto` / `DetailPostDtoAsync` — same public properties as legacy (`PostId, Title, Content, BloggerName, LastUpdated, BlogId, Tags, Bloggers, UserChosenTags, LastUpdatedUtc, TagNames`); `TagNames` null-safe.
+- `DropDownListType`, `MultiSelectListType` unchanged.
+- Blogs and Tags CRUD: controllers use `ICrudServices`/`ICrudServicesAsync` directly with the `Blog`/`Tag` entities and the list DTOs.
+
+### 11.4 Post create/edit services (namespace `ServiceLayer.PostServices`)
+```csharp
+public interface IDetailPostService {
+    DetailPostDto GetNew();                       // Bloggers + UserChosenTags populated
+    DetailPostDto GetForEdit(int postId);         // null if not found
+    DetailPostDto ResetDto(DetailPostDto dto);    // repopulate lists after a failed POST
+    IStatusGeneric Create(DetailPostDto dto);
+    IStatusGeneric Update(DetailPostDto dto);
+}
+public interface IDetailPostServiceAsync {
+    Task<DetailPostDtoAsync> GetNewAsync();
+    Task<DetailPostDtoAsync> GetForEditAsync(int postId);
+    Task<DetailPostDtoAsync> ResetDtoAsync(DetailPostDtoAsync dto);
+    Task<IStatusGeneric> CreateAsync(DetailPostDtoAsync dto);
+    Task<IStatusGeneric> UpdateAsync(DetailPostDtoAsync dto);
+}
+```
+Errors keep legacy messages and member names (`Bloggers`, `UserChosenTags`, `Title`, top-level for content rules). `IStatusGeneric.Message` carries the success message.
+
+### 11.5 SampleWebApp `ValidationHelper` (namespace `SampleWebApp.Infrastructure`, owned by B, tested by C)
+```csharp
+public static void CopyErrorsToModelState<T>(this IStatusGeneric status, ModelStateDictionary modelState, T displayDto);
+public static void CopyErrorsToModelState(this IStatusGeneric status, ModelStateDictionary modelState);
+public static JsonResult ReturnModelErrorsAsJson(this ModelStateDictionary modelState);   // { errorsDict = { key: { errors = [...] } } }
+public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T displayDto);
+```
+`Program` exposes `public partial class Program {}`.
+
+### 11.6 Tests
+- Read connection string `ConnectionStrings__SampleWebAppDbTest` (env var); fallback is the local dev container with database `SampleWebAppDb-Test`. Never use `ConnectionStrings__SampleWebAppDb` (Reset would wipe the app DB).
+- Tests build the DI container via `AddServiceLayer(cs, false)`.
+
+## 12. Gotchas found during the migration
+(children append here)
+
+## 13. Evidence
+(E2E recording and results added by the parent)
