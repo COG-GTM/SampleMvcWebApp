@@ -25,13 +25,13 @@
 // SOFTWARE.
 #endregion
 using System;
-using System.Data.Entity;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using DataLayer.DataClasses;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.Startup;
-using GenericServices;
+using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using Tests.Helpers;
 
@@ -43,9 +43,9 @@ namespace Tests.UnitTests.Group01DataLayer
         [SetUp]
         public void SetUp()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
-                DataLayerInitialise.InitialiseThis(false, true);
+                DataLayerInitialise.InitialiseThis(db, true);
                 DataLayerInitialise.ResetBlogs(db, TestDataSelection.Small);
             }
         }
@@ -53,7 +53,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check01ReadBlogsNoPostsOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
 
@@ -62,14 +62,14 @@ namespace Tests.UnitTests.Group01DataLayer
 
                 //VERIFY
                 blogs.Count.ShouldEqual(2);
-                blogs.All(x => x.Posts == null).ShouldEqual(true);
+                blogs.All(x => x.Posts == null || !x.Posts.Any()).ShouldEqual(true);
             }
         }
 
         [Test]
         public void Check02ReadBlogsWithPostsOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
 
@@ -79,19 +79,19 @@ namespace Tests.UnitTests.Group01DataLayer
                 //VERIFY
                 blogs.Count.ShouldEqual(2);
                 blogs.All(x => x.Posts != null).ShouldEqual(true);
-                blogs.All(x => x.Posts.All(y => y.Tags == null)).ShouldEqual(true);
+                blogs.All(x => x.Posts.All(y => y.Tags == null || !y.Tags.Any())).ShouldEqual(true);
             }
         }
 
         [Test]
         public void Check03ReadBlogsWithPostTagsOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
 
                 //ATTEMPT
-                var blogs = db.Blogs.Include(x => x.Posts.Select(y => y.Tags)).ToList();
+                var blogs = db.Blogs.Include(x => x.Posts).ThenInclude(y => y.Tags).ToList();
 
                 //VERIFY
                 blogs.Count.ShouldEqual(2);
@@ -104,17 +104,17 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check05ReadPostsOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
 
                 //ATTEMPT
-                var posts = db.Posts.ToList();
+                var posts = db.Posts.Include(x => x.Blogger).ToList();
 
                 //VERIFY
                 posts.Count.ShouldEqual(3);
                 posts.All(x => x.Blogger != null).ShouldEqual(true);
-                posts.All(x => x.Tags == null).ShouldEqual(true);
+                posts.All(x => x.Tags == null || !x.Tags.Any()).ShouldEqual(true);
             }
         }
 
@@ -122,12 +122,12 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check06ReadPostsWithTagsOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
 
                 //ATTEMPT
-                var posts = db.Posts.Include(x => x.Tags).ToList();
+                var posts = db.Posts.Include(x => x.Blogger).Include(x => x.Tags).ToList();
 
                 //VERIFY
                 posts.Count.ShouldEqual(3);
@@ -139,7 +139,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check10ReadTAllocatedTagsWithUglySlugOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
 
@@ -159,7 +159,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check20AddPostOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
@@ -172,14 +172,14 @@ namespace Tests.UnitTests.Group01DataLayer
                     Blogger = jonBlogger,
                     Content = "a few simple words.",
                     Title = "A new post",
-                    Tags = new[] { uglyTag }
+                    Tags = new List<Tag> { uglyTag }
                 };
 
                 db.Posts.Add(newPost);
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db, 1, 1);
                 var uglyPosts = db.Tags.Include(x => x.Posts).Single(y => y.Slug == "ugly").Posts;
                 uglyPosts.Count.ShouldEqual(3);
@@ -189,7 +189,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check21CheckUpdateSimpleOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
@@ -201,7 +201,7 @@ namespace Tests.UnitTests.Group01DataLayer
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db);
                 db.Posts.First().Title.ShouldEqual(newGuid);
             }
@@ -211,7 +211,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check22CheckUpdateLastUpdatedOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
@@ -224,16 +224,16 @@ namespace Tests.UnitTests.Group01DataLayer
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db);
-                Assert.GreaterOrEqual(db.Posts.First().LastUpdated.Subtract(originalDateTime).Milliseconds, 400);
+                Assert.That(db.Posts.AsNoTracking().First().LastUpdated.Subtract(originalDateTime).TotalMilliseconds, Is.GreaterThanOrEqualTo(400));
             }
         }
 
         [Test]
         public void Check25UpdatePostToAddTagOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
@@ -246,9 +246,9 @@ namespace Tests.UnitTests.Group01DataLayer
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db, 0, 1);
-                firstPost = db.Blogs.Include(x => x.Posts.Select(y => y.Tags)).First().Posts.First();
+                firstPost = db.Blogs.Include(x => x.Posts).ThenInclude(y => y.Tags).First().Posts.First();
                 firstPost.Tags.Count.ShouldEqual(3);
             }
         }
@@ -256,7 +256,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check26ReplaceTagsOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
@@ -270,9 +270,9 @@ namespace Tests.UnitTests.Group01DataLayer
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db, 0, -1);
-                firstPost = db.Blogs.Include(x => x.Posts.Select(y => y.Tags)).First().Posts.First();
+                firstPost = db.Blogs.Include(x => x.Posts).ThenInclude(y => y.Tags).First().Posts.First();
                 firstPost.Tags.Count.ShouldEqual(1);
             }
         }
@@ -280,7 +280,7 @@ namespace Tests.UnitTests.Group01DataLayer
         [Test]
         public void Check30CheckCreateLastUpdatedOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
@@ -289,42 +289,44 @@ namespace Tests.UnitTests.Group01DataLayer
                 Thread.Sleep(400);
 
                 //ATTEMPT
+                firstPostUntracked.PostId = 0;
                 firstPostUntracked.Title = Guid.NewGuid().ToString();
                 firstPostUntracked.Blogger = db.Blogs.First();
-                firstPostUntracked.Tags = db.Tags.Take(2).ToList();
+                firstPostUntracked.Tags = db.Tags.OrderBy(x => x.TagId).Take(2).ToList();
                 db.Posts.Add(firstPostUntracked);
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db,1,2);
                 var loadedPost = db.Posts.Single(x => x.PostId == firstPostUntracked.PostId);
-                Assert.GreaterOrEqual(loadedPost.LastUpdated.Subtract(originalDateTime).Milliseconds, 400);
+                Assert.That(loadedPost.LastUpdated.Subtract(originalDateTime).TotalMilliseconds, Is.GreaterThanOrEqualTo(400));
             }
         }
 
         [Test]
         public void Check31CheckCreateDataOk()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = new SampleWebAppDb(TestDb.Options))
             {
                 //SETUP
                 var snap = new DbSnapShot(db);
                 var firstPostUntracked = db.Posts.AsNoTracking().First();
 
                 //ATTEMPT
+                firstPostUntracked.PostId = 0;
                 firstPostUntracked.Title = Guid.NewGuid().ToString();
                 firstPostUntracked.Blogger = db.Blogs.First();
-                firstPostUntracked.Tags = db.Tags.Take(2).ToList();
+                firstPostUntracked.Tags = db.Tags.OrderBy(x => x.TagId).Take(2).ToList();
                 db.Posts.Add(firstPostUntracked);
                 var status = db.SaveChangesWithChecking();
 
                 //VERIFY
-                status.IsValid.ShouldEqual(true, status.Errors);
+                status.IsValid.ShouldEqual(true, status.GetAllErrors());
                 snap.CheckSnapShot(db,1,2);
                 var loadedPost = db.Posts.Include( x => x.Blogger).Include( x => x.Tags).Single(x => x.PostId == firstPostUntracked.PostId);
                 loadedPost.Blogger.BlogId.ShouldEqual(db.Blogs.First().BlogId);
-                CollectionAssert.AreEquivalent(db.Tags.Take(2).Select(x => x.TagId), loadedPost.Tags.Select(x => x.TagId));
+                Assert.That(loadedPost.Tags.Select(x => x.TagId), Is.EquivalentTo(db.Tags.OrderBy(x => x.TagId).Take(2).Select(x => x.TagId)));
             }
         }
     }
