@@ -31,6 +31,9 @@ using DataLayer.DataClasses;
 using DataLayer.Startup;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Tests.Helpers;
 
@@ -64,7 +67,18 @@ namespace Tests.UnitTests.Group07Web
             _factory.Dispose();
         }
 
-        [TestCase("/", "Home Page")]
+        [Test]
+        public void Check00AppUsesTestDatabase()
+        {
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<SampleWebAppDb>();
+                new SqlConnectionStringBuilder(db.Database.GetConnectionString()).InitialCatalog
+                    .ShouldEqual(new SqlConnectionStringBuilder(TestDb.ConnectionString).InitialCatalog);
+            }
+        }
+
+        [TestCase("/", "Index - SampleMvcWebApp")]
         [TestCase("/Blogs", "Blogs")]
         [TestCase("/Posts", "Posts")]
         [TestCase("/Tags", "Tags")]
