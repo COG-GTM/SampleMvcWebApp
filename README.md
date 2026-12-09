@@ -11,7 +11,7 @@ Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) a
 
 ```bash
 docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Str0ng!Passw0rd' -e MSSQL_PID=Developer \
-  -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+  -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
 dotnet build
 dotnet test
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http://localhost:5000

@@ -279,7 +279,7 @@ Posts use `[FromServices] IDetailPostService` (+ `DeleteAndSave<Post>`); `*Async
 
 ## 12. Runtime environment (Linux VM)
 - .NET SDK 10.0.301. LocalDB is Windows-only → SQL Server 2022 Developer in Docker:
-  `docker start mssql || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Str0ng!Passw0rd' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`
+  `docker start mssql || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Str0ng!Passw0rd' -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest`
 - Dev connection string (`appsettings.Development.json`; throw-away local container password):
   `Server=localhost,1433;Database=SampleWebAppDb;User Id=sa;Password=Str0ng!Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=True`
 - Run: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http://localhost:5000`
