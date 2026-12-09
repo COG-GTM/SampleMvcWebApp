@@ -48,7 +48,8 @@ namespace SampleWebApp.Controllers
 
         public IActionResult Edit(int id, [FromServices] ICrudServices service)
         {
-            return View(service.ReadSingle<Blog>(id));
+            var blog = service.ReadSingle<Blog>(id);
+            return blog == null ? NotFound() : View(blog);
         }
 
         [HttpPost]
