@@ -40,6 +40,9 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - An explicit `Microsoft.Extensions.Logging.Abstractions` 10.0.0 next to EF Core 10.0.x fails restore with NU1605 (downgrade) → rely on the transitive reference.
 - `dotnet new tool-manifest` (SDK 10) writes `dotnet-tools.json` at the repo root; move it to `.config/`.
 - `dotnet sln add` rewrites every project with x64/x86 platform rows → add the project block and `Any CPU` rows by hand to keep the .sln diff small.
+- `PerformanceCounter` (Home/Internals) is Windows-only → `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes`.
+- `Error.cshtml`'s `@model System.Web.Mvc.HandleErrorInfo` has no Core equivalent → drop the model; bundles → explicit `<link>`/`<script>` tags under `wwwroot` (`~/Content`, `~/Scripts`).
+- `Posts/Reset` reseeds with new identity values, so scripted POSTs must read Blog/Tag ids from the form instead of hard-coding 1..4.
 
 ## 11. BINDING cross-project API contract
 All three workstreams code against exactly these signatures. Deviations must be minimal and listed in the PR description.
