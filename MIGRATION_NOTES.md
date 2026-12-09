@@ -125,6 +125,8 @@ public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T dis
 - Tests (C): ASP.NET Core `ModelStateDictionary` enumerates keys in ordinal order (`MyInt` before `MyString`), not insertion order, so `ReturnModelErrorsAsJson` key order differs from MVC 5.
 - Tests (C): `System.ComponentModel.DataAnnotations.Validator` stops at a failing `[Required]`; to reproduce MVC's full per-attribute errors use `IObjectModelValidator` from `AddMvcCore().AddDataAnnotations()`.
 - Tests (C): the test fallback connection is built from `SampleWebApp/appsettings.Development.json` with `Initial Catalog = SampleWebAppDb-Test`, so no credentials are duplicated in the test project.
+- Tests (C): `SaveChangesWithValidation` runs `DetectChanges` and then disables auto-detect before `SaveChanges`, so `TrackUpdate.LastUpdated` set in the `SaveChanges` override was never written; `HandleChangeTracking` now calls `ChangeTracker.DetectChanges()` itself.
+- Tests (C): `TestDb` refuses a `ConnectionStrings__SampleWebAppDbTest` whose database name lacks "Test", because the tests reset that database's data.
 
 ## 13. Evidence
 (E2E recording and results added by the parent)

@@ -19,7 +19,12 @@ namespace Tests.Helpers
             get
             {
                 var fromEnv = Environment.GetEnvironmentVariable("ConnectionStrings__SampleWebAppDbTest");
-                return string.IsNullOrWhiteSpace(fromEnv) ? DevelopmentServerWithTestDatabase() : fromEnv;
+                var connectionString = string.IsNullOrWhiteSpace(fromEnv) ? DevelopmentServerWithTestDatabase() : fromEnv;
+                var databaseName = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
+                if (!databaseName.Contains("Test", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"ConnectionStrings__SampleWebAppDbTest must name a test database (got '{databaseName}'), because the tests reset its data.");
+                return connectionString;
             }
         }
 
