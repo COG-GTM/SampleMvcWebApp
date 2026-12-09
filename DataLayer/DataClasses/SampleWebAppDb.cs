@@ -106,13 +106,10 @@ namespace DataLayer.DataClasses
                          .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified).ToList())
             {
                 var results = new List<ValidationResult>();
-                if (!Validator.TryValidateObject(entry.Entity, new ValidationContext(entry.Entity), results, true))
+                var validationContext = new ValidationContext(entry.Entity);
+                validationContext.InitializeServiceProvider(type => type == typeof(DbContext) ? this : null);
+                if (!Validator.TryValidateObject(entry.Entity, validationContext, results, true))
                     status.AddValidationResults(results);
-
-                if (entry.Entity is Tag tagToCheck && tagToCheck.Slug != null
-                    && Tags.Any(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug))
-                    status.AddError(
-                        $"The Slug on tag '{tagToCheck.Name}' must be unique and is already being used.", nameof(Tag.Slug));
             }
             return status;
         }

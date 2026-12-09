@@ -36,6 +36,10 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - Success messages use EfCore.GenericServices wording (expected difference from legacy).
 - An EF6-created database (`TagPosts` join table, no `__EFMigrationsHistory`) cannot be upgraded by `InitialCreate` → point the app at a new database.
 - Local SQL Server: `docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=...' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`. The dev password lives only in `appsettings.Development.json`; `appsettings.json` ships an empty connection string.
+- Tag slug uniqueness lives in `Tag : IValidatableObject` and reads the `DbContext` from `ValidationContext.GetService(typeof(DbContext))` (EfCore.GenericServices supplies it; `SaveChangesWithChecking` does the same), so `ICrudServices.CreateAndSave`/`UpdateAndSave` return the legacy slug error instead of throwing `DbUpdateException` on `IX_Tags_Slug`.
+- An explicit `Microsoft.Extensions.Logging.Abstractions` 10.0.0 next to EF Core 10.0.x fails restore with NU1605 (downgrade) → rely on the transitive reference.
+- `dotnet new tool-manifest` (SDK 10) writes `dotnet-tools.json` at the repo root; move it to `.config/`.
+- `dotnet sln add` rewrites every project with x64/x86 platform rows → add the project block and `Any CPU` rows by hand to keep the .sln diff small.
 
 ## 11. BINDING cross-project API contract
 All three workstreams code against exactly these signatures. Deviations must be minimal and listed in the PR description.
