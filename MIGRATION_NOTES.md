@@ -29,8 +29,8 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 
 ## 5. Local environment
 SQL Server 2022 in Docker:
-`docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Str0ng!Passw0rd' -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`
-The `sa` password lives only in `SampleWebApp/appsettings.Development.json` (dev container); `appsettings.json` ships an empty connection string. Override with `ConnectionStrings__SampleWebAppDb`.
+`docker start mssql 2>/dev/null || docker run -d --name mssql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest`
+The `sa` password lives only in `SampleWebApp/appsettings.Development.json` (export it as `SA_PASSWORD` before starting the container, which listens on localhost only); `appsettings.json` ships an empty connection string. Override with `ConnectionStrings__SampleWebAppDb`.
 
 ## 6. Run / build / test
 - `dotnet build` (0 errors; NU1903 from AutoMapper 14 accepted)
