@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: BizLayerModule.cs
-// Date Created: 2014/07/11
+// Filename: ServiceLayerServiceCollectionExtensions.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,23 +24,33 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using Autofac;
+using DataLayer.DataClasses;
+using DataLayer.Startup;
+using GenericServices.Configuration;
+using GenericServices.Setup;
+using Microsoft.Extensions.DependencyInjection;
+using ServiceLayer.PostServices;
 
-namespace BizLayer.Startup
+namespace ServiceLayer.Startup
 {
-    public class BizLayerModule : Module
+    public static class ServiceLayerServiceCollectionExtensions
     {
-
         /// <summary>
         /// This registers all items in service layer and below
         /// </summary>
-        /// <param name="builder"></param>
-        protected override void Load(ContainerBuilder builder)
+        public static IServiceCollection AddServiceLayer(this IServiceCollection services, string connectionString, bool isAzure)
         {
-            //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
+            services.AddDataLayer(connectionString, isAzure);
+            services.GenericServicesSimpleSetup<SampleWebAppDb>(
+                new GenericServicesConfig
+                {
+                    DirectAccessValidateOnSave = true,
+                    DtoAccessValidateOnSave = true
+                },
+                typeof(ServiceLayerServiceCollectionExtensions).Assembly);
+            services.AddScoped<IDetailPostService, DetailPostService>();
+            services.AddScoped<IDetailPostServiceAsync, DetailPostServiceAsync>();
+            return services;
         }
-
     }
 }
