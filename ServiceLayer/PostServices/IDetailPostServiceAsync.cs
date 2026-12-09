@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: EfConfiguration.cs
-// Date Created: 2014/08/14
+// Filename: IDetailPostServiceAsync.cs
+// Date Created: 2026/12/09
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,25 +24,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using System.Threading.Tasks;
+using StatusGeneric;
 
-using System.Data.Entity;
-using System.Data.Entity.SqlServer;
-
-namespace DataLayer.DataClasses
+namespace ServiceLayer.PostServices
 {
-    public class EfConfiguration : DbConfiguration
+    public interface IDetailPostServiceAsync
     {
-        /// <summary>
-        /// This flag should be set to true if we are working with an Azure database.
-        /// It should be set before EF uses the configuration, i.e. beofre the first access 
-        /// </summary>
-        public static bool IsAzure { get; internal set; }
+        Task<DetailPostDtoAsync> GetNewAsync();
 
-        public EfConfiguration()
-        {
-            if (IsAzure)
-                SetExecutionStrategy("System.Data.SqlClient", () => new SqlAzureExecutionStrategy());
-        }
+        Task<DetailPostDtoAsync> GetForEditAsync(int postId);
 
+        Task<DetailPostDtoAsync> ResetDtoAsync(DetailPostDtoAsync dto);
+
+        Task<IStatusGeneric> CreateAsync(DetailPostDtoAsync dto);
+
+        Task<IStatusGeneric> UpdateAsync(DetailPostDtoAsync dto);
     }
 }
