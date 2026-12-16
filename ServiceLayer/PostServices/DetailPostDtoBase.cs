@@ -1,4 +1,4 @@
-#region licence
+﻿#region licence
 // The MIT License (MIT)
 // 
 // Filename: DetailPostDtoBase.cs
@@ -140,7 +140,8 @@ namespace ServiceLayer.PostServices
                     //This is an update so we need to load the post's current tags so that they are replaced
                     db.Posts.Include(p => p.Tags).SingleOrDefault(p => p.PostId == PostId);
                 BlogId = (int)blogId;
-                Tags = db.Tags.Where(x => requiredTagIds.Contains(x.TagId)).ToList();
+                //Find returns the tags already tracked by the check above, and avoids Contains, which EF Core 8 turns into OPENJSON (needs compatibility level 130+)
+                Tags = requiredTagIds.Select(x => db.Tags.Find(x)).ToList();
             }
             return status;
         }
@@ -169,7 +170,10 @@ namespace ServiceLayer.PostServices
                     //This is an update so we need to load the post's current tags so that they are replaced
                     await db.Posts.Include(p => p.Tags).SingleOrDefaultAsync(p => p.PostId == PostId);
                 BlogId = (int)blogId;
-                Tags = await db.Tags.Where(x => requiredTagIds.Contains(x.TagId)).ToListAsync();
+                //Find returns the tags already tracked by the check above, and avoids Contains, which EF Core 8 turns into OPENJSON (needs compatibility level 130+)
+                Tags = new List<Tag>();
+                foreach (var tagId in requiredTagIds)
+                    Tags.Add(await db.Tags.FindAsync(tagId));
             }
             return status;
         }
