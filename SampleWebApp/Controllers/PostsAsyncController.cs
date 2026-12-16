@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: PostsAsyncController.cs
@@ -24,15 +24,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Collections.Generic;
-using System.Data.Entity;
-using System.Linq;
 using System.Threading.Tasks;
-using System.Web.Mvc;
 using DataLayer.DataClasses;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.Startup;
 using GenericServices;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SampleWebApp.Infrastructure;
 using ServiceLayer.PostServices;
 
@@ -40,81 +39,92 @@ namespace SampleWebApp.Controllers
 {
     public class PostsAsyncController : Controller
     {
+        private readonly ICrudServicesAsync _service;
+        private readonly SampleWebAppDb _db;
+        private readonly ILogger<PostsAsyncController> _logger;
+
+        public PostsAsyncController(ICrudServicesAsync service, SampleWebAppDb db, ILogger<PostsAsyncController> logger)
+        {
+            _service = service;
+            _db = db;
+            _logger = logger;
+        }
+
         /// <summary>
         /// This is an example of a Controller using GenericServices database commands with a DTO.
         /// In this case we are using async commands
         /// </summary>
-        public async Task<ActionResult> Index(IListService service)
+        public async Task<IActionResult> Index()
         {
-            return View(await service.GetAll<SimplePostDtoAsync>().ToListAsync());
+            return View(await _service.ReadManyNoTracked<SimplePostDtoAsync>().ToListAsync());
         }
 
-        public async Task<ActionResult> Details(int id, IDetailServiceAsync service)
+        public async Task<IActionResult> Details(int id)
         {
-            return View((await service.GetDetailAsync<DetailPostDtoAsync>(id)).Result);
+            var dto = await _service.ReadSingleAsync<DetailPostDtoAsync>(id);
+            return dto == null ? NotFound() : View(dto);
         }
 
-
-        public async Task<ActionResult> Edit(int id, IUpdateSetupServiceAsync service)
+        public async Task<IActionResult> Edit(int id)
         {
-            return View((await service.GetOriginalAsync<DetailPostDtoAsync>(id)).Result);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Edit(DetailPostDtoAsync dto, IUpdateServiceAsync service)
-        {
-            if (!ModelState.IsValid)
-                //model errors so return immediately
-                return View(await service.ResetDtoAsync(dto));
-
-            var response = await service.UpdateAsync(dto);
-            if (response.IsValid)
-            {
-                TempData["message"] = response.SuccessMessage;
-                return RedirectToAction("Index");
-            }
-
-            //else errors, so copy the errors over to the ModelState and return to view
-            response.CopyErrorsToModelState(ModelState, dto);
-            return View(dto);
-        }
-
-        public async Task<ActionResult> Create(ICreateSetupServiceAsync setupService)
-        {
-            var dto = await setupService.GetDtoAsync<DetailPostDtoAsync>();
-            return View(dto);
+            var dto = await _service.UpdateSetupAsync<DetailPostDtoAsync>(id);
+            return dto == null ? NotFound() : View(dto);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Create(DetailPostDtoAsync dto, ICreateServiceAsync service)
+        public async Task<IActionResult> Edit(DetailPostDtoAsync dto)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
-                return View(await service.ResetDtoAsync(dto));
+                return View(await _service.ResetDtoAsync(dto));
 
-            var response = await service.CreateAsync(dto);
-            if (response.IsValid)
+            var status = await _service.UpdatePostAndSaveAsync(dto);
+            if (status.IsValid)
             {
-                TempData["message"] = response.SuccessMessage;
+                TempData["message"] = status.Message;
                 return RedirectToAction("Index");
             }
 
             //else errors, so copy the errors over to the ModelState and return to view
-            response.CopyErrorsToModelState(ModelState, dto);
+            status.CopyErrorsToModelState(ModelState, dto);
             return View(dto);
         }
 
-        public async Task<ActionResult> Delete(int id, IDeleteServiceAsync service)
+        public async Task<IActionResult> Create()
+        {
+            return View(await _service.CreateSetupAsync<DetailPostDtoAsync>());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(DetailPostDtoAsync dto)
+        {
+            if (!ModelState.IsValid)
+                //model errors so return immediately
+                return View(await _service.ResetDtoAsync(dto));
+
+            var status = await _service.CreatePostAndSaveAsync(dto);
+            if (status.IsValid)
+            {
+                TempData["message"] = status.Message;
+                return RedirectToAction("Index");
+            }
+
+            //else errors, so copy the errors over to the ModelState and return to view
+            status.CopyErrorsToModelState(ModelState, dto);
+            return View(dto);
+        }
+
+        public async Task<IActionResult> Delete(int id)
         {
 
-            var response = await service.DeleteAsync<Post>(id);
-            if (response.IsValid)
-                TempData["message"] = response.SuccessMessage;
+            await _service.DeleteAndSaveAsync<Post>(id);
+            if (_service.IsValid)
+                TempData["message"] = _service.Message;
             else
                 //else errors, so send back an error message
-                TempData["errorMessage"] = new MvcHtmlString(response.ErrorsAsHtml());
+                TempData["errorMessage"] = _service.ErrorsAsHtml();
            
             return RedirectToAction("Index");
         }
@@ -122,9 +132,10 @@ namespace SampleWebApp.Controllers
         //-----------------------------------------------------
         //Code used in https://www.simple-talk.com/dotnet/.net-framework/the-.net-4.5-asyncawait-commands-in-promise-and-practice/
 
-        public async Task<ActionResult> NumPosts(SampleWebAppDb db)
+        public async Task<IActionResult> NumPosts()
         {
-            return View((object)await GetNumPostsAsync(db));
+            //The cast to object is to stop the View using the string as a view name
+            return View((object)await GetNumPostsAsync(_db));
         }
 
         private static async Task<string> GetNumPostsAsync(SampleWebAppDb db)
@@ -135,20 +146,20 @@ namespace SampleWebApp.Controllers
 
         //--------------------------------------------
 
-        public ActionResult CodeView()
+        public IActionResult CodeView()
         {
             return View();
         }
 
-        public async Task<ActionResult> Delay()
+        public async Task<IActionResult> Delay()
         {
             await Task.Delay(500);
             return View(500);
         }
 
-        public ActionResult Reset(SampleWebAppDb db)
+        public IActionResult Reset()
         {
-            DataLayerInitialise.ResetBlogs(db, TestDataSelection.Medium);
+            DataLayerInitialise.ResetBlogs(_db, TestDataSelection.Medium, _logger);
             TempData["message"] = "Successfully reset the blogs data";
             return RedirectToAction("Index");
         }

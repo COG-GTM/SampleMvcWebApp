@@ -9,7 +9,7 @@
 }
 @if (TempData["errorMessage"] != null)
 {
-    <div class="text-danger"><strong>@TempData["errorMessage"]</strong></div>
+    <div class="text-danger"><strong>@Html.Raw(TempData["errorMessage"])</strong></div>
 }
 
 <p>
@@ -20,8 +20,8 @@
 </p>
 <hr />
 <div>
-    <span>@Html.ActionLink("Create New Blogger", "Create") | @Html.ActionLink("Posts", "Index", "Posts")</span>
-    @*<span class="pull-right"><strong>@Html.ActionLink("Explanation of the code", "CodeView")</strong></span>*@
+    <span><a asp-action="Create">Create New Blogger</a> | <a asp-controller="Posts" asp-action="Index">Posts</a></span>
+    @*<span class="pull-right"><strong><a asp-action="CodeView">Explanation of the code</a></strong></span>*@
 </div>
 
 <table class="table">
@@ -43,7 +43,7 @@
 @foreach (var item in Model) {
     <tr>
         <td>
-            @Html.HiddenFor(modelItem => item.BlogId)
+            <input type="hidden" asp-for="@item.BlogId" />
         </td>
         <td>
             @Html.DisplayFor(modelItem => item.Name)
@@ -55,9 +55,9 @@
             @Html.DisplayFor(modelItem => item.PostsCount)
         </td>
         <td>
-            @Html.ActionLink("Edit", "Edit", new { id=item.BlogId }) |
-            @Html.ActionLink("Delete", "Delete", new { id=item.BlogId }) |
-            @Html.ActionLink("List Posts", "Index", "Posts", new { id = item.BlogId }, null)
+            <a asp-action="Edit" asp-route-id="@item.BlogId">Edit</a> |
+            <a asp-action="Delete" asp-route-id="@item.BlogId">Delete</a> |
+            <a asp-controller="Posts" asp-action="Index" asp-route-id="@item.BlogId">List Posts</a>
         </td>
     </tr>
 }

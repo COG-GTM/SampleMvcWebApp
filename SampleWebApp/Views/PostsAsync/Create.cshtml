@@ -7,42 +7,39 @@
 <h2>Create (Async)</h2>
 
 
-@using (Html.BeginForm()) 
-{
-    @Html.AntiForgeryToken()
-    
+<form method="post">
     <div class="form-horizontal">
         <h4>Post</h4>
         <hr />
-        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <div class="form-group">
-            @Html.LabelFor(model => model.Title, htmlAttributes: new { @class = "control-label col-md-2" })
+            <label asp-for="Title" class="control-label col-md-2"></label>
             <div class="col-md-10">
-                @Html.EditorFor(model => model.Title, new { htmlAttributes = new { @class = "form-control" } })
-                @Html.ValidationMessageFor(model => model.Title, "", new { @class = "text-danger" })
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
             </div>
         </div>
 
         <div class="form-group">
-            @Html.LabelFor(model => model.Content, htmlAttributes: new { @class = "control-label col-md-2" })
+            <label asp-for="Content" class="control-label col-md-2"></label>
             <div class="col-md-10">
-                @Html.EditorFor(model => model.Content, new { htmlAttributes = new { @class = "form-control" } })
-                @Html.ValidationMessageFor(model => model.Content, "", new { @class = "text-danger" })
+                <textarea asp-for="Content" class="form-control"></textarea>
+                <span asp-validation-for="Content" class="text-danger"></span>
             </div>
         </div>
         <div class="form-group">
-            @Html.LabelFor(model => model.Bloggers, htmlAttributes: new { @class = "control-label col-md-2" })
+            <label asp-for="Bloggers.SelectedValue" class="control-label col-md-2">Bloggers</label>
             <div class="col-md-10">
                 @Html.EditorFor(model => model.Bloggers, new { htmlAttributes = new { @class = "form-control" } })
-                @Html.ValidationMessageFor(model => model.Bloggers, "", new { @class = "text-danger" })
+                <span asp-validation-for="Bloggers" class="text-danger"></span>
             </div>
         </div>
 
         <div class="form-group">
-            @Html.Label("Tags", htmlAttributes: new { @class = "control-label col-md-2" })
+            <label asp-for="UserChosenTags.FinalSelection" class="control-label col-md-2">Tags</label>
             <div class="col-md-10">
                 @Html.EditorFor(model => model.UserChosenTags, new { htmlAttributes = new { @class = "form-control" } })
-                @Html.ValidationMessageFor(model => model.UserChosenTags, "", new { @class = "text-danger" })
+                <span asp-validation-for="UserChosenTags" class="text-danger"></span>
             </div>
         </div>
         <div class="form-group">
@@ -51,14 +48,14 @@
             </div>
         </div>
     </div>
-}
+</form>
 
 <div>
-    @Html.ActionLink("Back to List", "Index")
+    <a asp-action="Index">Back to List</a>
 </div>
 <hr />
-@Html.Partial("PostValidation")
+<partial name="PostValidation" />
 
 @section Scripts {
-    @Scripts.Render("~/bundles/jqueryval")
+    <script src="~/bundles/jqueryval.js" asp-append-version="true"></script>
 }

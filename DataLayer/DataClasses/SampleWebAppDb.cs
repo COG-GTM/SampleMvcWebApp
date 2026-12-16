@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: SampleWebAppDb.cs
@@ -25,110 +25,136 @@
 // SOFTWARE.
 #endregion
 using System.Collections.Generic;
-using System.Data.Entity;
-using System.Data.Entity.Infrastructure;
-using System.Data.Entity.Validation;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.DataClasses.Concrete.Helpers;
-using GenericServices;
+using Microsoft.EntityFrameworkCore;
+using StatusGeneric;
 
 [assembly: InternalsVisibleTo("Tests")]
 
 namespace DataLayer.DataClasses
 {
-
-    public class SampleWebAppDb : DbContext, IGenericServicesDbContext
+    public class SampleWebAppDb : DbContext
     {
-        internal const string NameOfConnectionString = "SampleWebAppDb";
+        public const string NameOfConnectionString = "SampleWebAppDb";
 
         public DbSet<Blog> Blogs { get; set; }
         public DbSet<Post> Posts { get; set; }
         public DbSet<Tag> Tags { get; set; }
 
-        public SampleWebAppDb() : base("name=" + NameOfConnectionString) {}
-
-        internal SampleWebAppDb(string connectionString) : base(connectionString) { }
-
+        public SampleWebAppDb(DbContextOptions<SampleWebAppDb> options) : base(options) { }
 
         /// <summary>
-        /// This has been overridden to handle:
-        /// a) Updating of modified items (see p194 in DbContext book)
+        /// All SaveChanges/SaveChangesAsync overloads come through here (or the async version below).
+        /// Like EF6, added/modified entities are validated before saving and an <see cref="EntityValidationException"/> is thrown if invalid.
         /// </summary>
-        /// <returns></returns>
-        public override int SaveChanges()
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             HandleChangeTracking();
-            return base.SaveChanges();
+            ThrowIfValidationErrors();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            HandleChangeTracking();
+            ThrowIfValidationErrors();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
 
         /// <summary>
-        /// Same for async
+        /// Saves the changes, returning validation errors in the status rather than throwing an exception
         /// </summary>
-        /// <returns></returns>
-        public override Task<int> SaveChangesAsync()
+        public IStatusGeneric SaveChangesWithChecking()
         {
-            HandleChangeTracking();
-            return base.SaveChangesAsync();
-        }
-
-        /// <summary>
-        /// This does validations that can only be done at the database level
-        /// </summary>
-        /// <param name="entityEntry"></param>
-        /// <param name="items"></param>
-        /// <returns></returns>
-        protected override DbEntityValidationResult ValidateEntity(DbEntityEntry entityEntry,
-            IDictionary<object, object> items)
-        {
-
-            if (entityEntry.Entity is Tag && (entityEntry.State == EntityState.Added || entityEntry.State == EntityState.Modified))
+            try
             {
-                var tagToCheck = ((Tag)entityEntry.Entity);
-
-                //check for uniqueness of Tag's Slug property (note: because we may alter a Tag we need to exclude check against itself)
-                if (Tags.Any(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug))
-                    return new DbEntityValidationResult(entityEntry,
-                                                        new List<DbValidationError>
-                                                            {
-                                                                new DbValidationError( "Slug",
-                                                                    string.Format( "The Slug on tag '{0}' must be unique and is already being used.", tagToCheck.Name))
-                                                            });
+                SaveChanges();
+                return new StatusGenericHandler();
             }
-
-            return base.ValidateEntity(entityEntry, items);
+            catch (EntityValidationException ex)
+            {
+                return ex.ToStatus();
+            }
         }
 
+        public async Task<IStatusGeneric> SaveChangesWithCheckingAsync()
+        {
+            try
+            {
+                await SaveChangesAsync();
+                return new StatusGenericHandler();
+            }
+            catch (EntityValidationException ex)
+            {
+                return ex.ToStatus();
+            }
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            //This keeps the same database schema that EF6 created, so an existing database can still be used
+            modelBuilder.Entity<Post>(entity =>
+            {
+                entity.Property(p => p.LastUpdated).HasColumnType("datetime");
+                entity.HasOne(p => p.Blogger).WithMany(b => b.Posts).HasForeignKey(p => p.BlogId);
+                entity.HasMany(p => p.Tags).WithMany(t => t.Posts)
+                    .UsingEntity<Dictionary<string, object>>("TagPosts",
+                        right => right.HasOne<Tag>().WithMany().HasForeignKey("Tag_TagId"),
+                        left => left.HasOne<Post>().WithMany().HasForeignKey("Post_PostId"),
+                        join => join.HasKey("Tag_TagId", "Post_PostId"));
+            });
+        }
 
         //--------------------------------------------------
         //private helpers
 
-        /// <summary>
-        /// This handles going through all the entities that have changed and seeing if they need any special handling.
-        /// </summary>
-        private void HandleChangeTracking()
+        private IEnumerable<ValidationResult> ValidateEntity(object entity)
         {
-            //Debug.WriteLine("----------------------------------------------");
-            //foreach (var entity in ChangeTracker.Entries()
-            //.Where(
-            //    e =>
-            //    e.State == EntityState.Added || e.State == EntityState.Modified))
-            //{
-            //    Debug.WriteLine("Entry {0}, state {1}", entity.Entity, entity.State);
-            //}       
-
-            foreach (var entity in ChangeTracker.Entries()
-                                                .Where(
-                                                    e =>
-                                                    e.State == EntityState.Added || e.State == EntityState.Modified))
+            if (entity is Tag tagToCheck)
             {
-                var trackUpdateClass = entity.Entity as TrackUpdate;
-                if (trackUpdateClass == null) return;
-                trackUpdateClass.UpdateTrackingInfo();
+                //check for uniqueness of Tag's Slug property (note: because we may alter a Tag we need to exclude check against itself)
+                if (Tags.Any(x => x.TagId != tagToCheck.TagId && x.Slug == tagToCheck.Slug))
+                    return new[]
+                    {
+                        new ValidationResult(
+                            string.Format("The Slug on tag '{0}' must be unique and is already being used.", tagToCheck.Name),
+                            new[] { "Slug" })
+                    };
             }
+
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(entity, new ValidationContext(entity), results, validateAllProperties: true);
+            return results;
         }
 
+        private void ThrowIfValidationErrors()
+        {
+            var errors = ChangedEntities()
+                .Where(x => x is not Dictionary<string, object>)     //the many-to-many TagPosts join rows have nothing to validate
+                .SelectMany(ValidateEntity)
+                .ToList();
+            if (errors.Any())
+                throw new EntityValidationException(errors);
+        }
+
+        private void HandleChangeTracking()
+        {
+            foreach (var trackUpdateClass in ChangedEntities().OfType<TrackUpdate>())
+                trackUpdateClass.UpdateTrackingInfo();
+        }
+
+        private List<object> ChangedEntities()
+        {
+            return ChangeTracker.Entries()
+                .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
+                .Select(e => e.Entity)
+                .ToList();
+        }
     }
 }

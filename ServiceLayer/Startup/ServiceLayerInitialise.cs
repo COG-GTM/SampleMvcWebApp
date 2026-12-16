@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: ServiceLayerInitialise.cs
@@ -24,11 +24,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Reflection;
+using DataLayer.DataClasses;
 using DataLayer.Startup;
+using GenericServices.Configuration;
+using GenericServices.Setup;
+using Microsoft.Extensions.DependencyInjection;
 
 
 namespace ServiceLayer.Startup
@@ -39,16 +40,35 @@ namespace ServiceLayer.Startup
     public static class ServiceLayerInitialise
     {
         /// <summary>
-        /// This should be called at Startup
+        /// This registers the DbContext and the GenericServices CRUD services (ICrudServices, ICrudServicesAsync) at Startup
         /// </summary>
+        /// <param name="services"></param>
+        /// <param name="connectionString"></param>
         /// <param name="isAzure">true if working with azure database</param>
+        public static IServiceCollection AddServiceLayer(this IServiceCollection services, string connectionString, bool isAzure)
+        {
+            services.AddDataLayer(connectionString, isAzure);
+
+            var config = new GenericServicesConfig
+            {
+                //SampleWebAppDb validates the entities on SaveChanges (like EF6 did): this turns validation errors into status errors
+                SaveChangesExceptionHandler = (ex, context) => (ex as EntityValidationException)?.ToStatus()
+            };
+            return services.GenericServicesSimpleSetup<SampleWebAppDb>(config, Assembly.GetAssembly(typeof(ServiceLayerInitialise)));
+        }
+
+        /// <summary>
+        /// This should be called at Startup, after the services have been built
+        /// </summary>
+        /// <param name="context"></param>
         /// <param name="canCreateDatabase">true if the database provider allows the app to drop/create a database</param>
-        public static void InitialiseThis(bool isAzure, bool canCreateDatabase)
+        /// <param name="recreateDatabase">true if the database should be deleted and recreated</param>
+        public static void InitialiseThis(SampleWebAppDb context, bool canCreateDatabase, bool recreateDatabase = false)
         {
 
             //Place any tasks that need initialising here
 
-            DataLayerInitialise.InitialiseThis(isAzure, canCreateDatabase);
+            DataLayerInitialise.InitialiseThis(context, canCreateDatabase, recreateDatabase);
 
         }
     }

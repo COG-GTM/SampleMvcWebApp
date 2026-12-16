@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: Test11AutoFacModules.cs
@@ -26,28 +26,33 @@
 #endregion
 using System.Linq;
 using Autofac;
+using Autofac.Extensions.DependencyInjection;
 using DataLayer.DataClasses;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.Startup;
 using GenericServices;
-using GenericServices.Services.Concrete;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
-using SampleWebApp.Infrastructure;
 using ServiceLayer.Startup;
 using Tests.Helpers;
 
 namespace Tests.UnitTests.Group03ServiceLayer
 {
+    /// <summary>
+    /// The EF Core DbContext and GenericServices are registered with the ASP.NET Core DI (IServiceCollection),
+    /// and the Autofac modules are added on top via Autofac.Extensions.DependencyInjection, which is how Program.cs sets things up
+    /// </summary>
     [TestFixture]
     public class Test11AutoFacModules
     {
 
-        [TestFixtureSetUp]
+        [OneTimeSetUp]
         public void FixtureSetUp()
         {
-            using (var db = new SampleWebAppDb())
+            using (var db = TestDb.Create())
             {
-                DataLayerInitialise.InitialiseThis(false, true);
                 DataLayerInitialise.ResetBlogs(db, TestDataSelection.Small);
             }
         }
@@ -61,16 +66,16 @@ namespace Tests.UnitTests.Group03ServiceLayer
         {
             //SETUP
             var builder = new ContainerBuilder();
+            builder.Populate(new ServiceCollection().AddLogging().AddDataLayer(TestDb.ConnectionString, false));
             builder.RegisterModule( new DataLayerModule());
             var container = builder.Build();
 
             //ATTEMPT & VERIFY
             using (var lifetimeScope = container.BeginLifetimeScope())
             {
-                var instance1 = lifetimeScope.Resolve<IGenericServicesDbContext>();
-                var instance2 = lifetimeScope.Resolve<IGenericServicesDbContext>();
+                var instance1 = lifetimeScope.Resolve<SampleWebAppDb>();
+                var instance2 = lifetimeScope.Resolve<SampleWebAppDb>();
                 Assert.NotNull(instance1);
-                (instance1 is SampleWebAppDb).ShouldEqual(true);
                 Assert.AreSame(instance1, instance2);                       //check that lifetimescope is working
             }
         }
@@ -83,9 +88,7 @@ namespace Tests.UnitTests.Group03ServiceLayer
         public void Test10ServiceSetupServiceLayer()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterModule(new ServiceLayerModule());
-            var container = builder.Build();
+            var container = BuildServiceLayerContainer();
 
             //ATTEMPT & VERIFY
             CheckExampleServicesResolve(container);
@@ -96,16 +99,15 @@ namespace Tests.UnitTests.Group03ServiceLayer
         public void Test15SetupServiceLayerDirectGenerics()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterModule(new ServiceLayerModule());
-            var container = builder.Build();
+            var container = BuildServiceLayerContainer();
 
             //ATTEMPT & VERIFY
             using (var lifetimeScope = container.BeginLifetimeScope())
             {
-                var instance = lifetimeScope.Resolve<IListService>();
+                var instance = lifetimeScope.Resolve<ICrudServices>();
                 Assert.NotNull(instance);
-                (instance is ListService).ShouldEqual(true);
+                (instance.Context is SampleWebAppDb).ShouldEqual(true);
+                (lifetimeScope.Resolve<ICrudServicesAsync>().Context is SampleWebAppDb).ShouldEqual(true);
             }
         }
 
@@ -113,15 +115,13 @@ namespace Tests.UnitTests.Group03ServiceLayer
         public void Test16UseServiceLayerDirectGenerics()
         {
             //SETUP
-            var builder = new ContainerBuilder();
-            builder.RegisterModule(new ServiceLayerModule());
-            var container = builder.Build();
+            var container = BuildServiceLayerContainer();
 
             //ATTEMPT & VERIFY
             using (var lifetimeScope = container.BeginLifetimeScope())
             {
-                var service = lifetimeScope.Resolve<IListService>();
-                var posts = service.GetAll<Post>().ToList();
+                var service = lifetimeScope.Resolve<ICrudServices>();
+                var posts = service.ReadManyNoTracked<Post>().ToList();
                 posts.Count.ShouldEqual(3);
             }
         }
@@ -133,34 +133,49 @@ namespace Tests.UnitTests.Group03ServiceLayer
         public void Test20ViaMvcSetup()
         {
             //SETUP
-            var container = AutofacDi.SetupDependency();
-
-            //ATTEMPT & VERIFY
-            CheckExampleServicesResolve(container);
-
+            using (var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+                       builder.UseSetting("ConnectionStrings:" + SampleWebAppDb.NameOfConnectionString, TestDb.ConnectionString)))
+            {
+                //ATTEMPT & VERIFY
+                using (var scope = factory.Services.CreateScope())
+                {
+                    var db1 = scope.ServiceProvider.GetRequiredService<SampleWebAppDb>();
+                    var db2 = scope.ServiceProvider.GetRequiredService<SampleWebAppDb>();
+                    Assert.AreSame(db1, db2);                       //check that the scope is working
+                    var service = scope.ServiceProvider.GetRequiredService<ICrudServices>();
+                    Assert.AreSame(db1, service.Context);
+                    (scope.ServiceProvider is AutofacServiceProvider).ShouldEqual(true);
+                }
+            }
         }
 
         //-------------------------------------------------------
         //private helper
 
+        private static IContainer BuildServiceLayerContainer()
+        {
+            var builder = new ContainerBuilder();
+            builder.Populate(TestDb.ServiceLayerServices());
+            builder.RegisterModule(new ServiceLayerModule());
+            return builder.Build();
+        }
+
         private static void CheckExampleServicesResolve(IContainer container)
         {
             using (var lifetimeScope = container.BeginLifetimeScope())
             {
-                //DataLayer - Data classes
-
-                //DataLayer - repositories
-                var db1 = lifetimeScope.Resolve<IGenericServicesDbContext>();
-                var db2 = lifetimeScope.Resolve<IGenericServicesDbContext>();
+                //DataLayer
+                var db1 = lifetimeScope.Resolve<SampleWebAppDb>();
+                var db2 = lifetimeScope.Resolve<SampleWebAppDb>();
                 Assert.NotNull(db1);
                 Assert.AreSame(db1, db2);                       //check that lifetimescope is working
 
-                //ServiceLayer - complex
-                var service1 = lifetimeScope.Resolve<IListService>();
-                var service2 = lifetimeScope.Resolve<IListService>();
+                //ServiceLayer
+                var service1 = lifetimeScope.Resolve<ICrudServices>();
+                var service2 = lifetimeScope.Resolve<ICrudServices>();
                 Assert.NotNull(service1);
-                Assert.AreNotSame(service1, service2);                       //check transient
-                (service1 is ListService).ShouldEqual(true);
+                Assert.AreSame(db1, service1.Context);                       //uses the scoped DbContext
+                Assert.AreSame(service1.Context, service2.Context);
             }
         }
     }

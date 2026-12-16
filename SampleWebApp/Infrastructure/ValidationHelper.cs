@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: ValidationHelper.cs
@@ -26,31 +26,27 @@
 #endregion
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Reflection;
-using System.Web.Mvc;
-using GenericLibsBase;
-using GenericServices;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using StatusGeneric;
 
 namespace SampleWebApp.Infrastructure
 {
     public static class ValidationHelper
     {
         /// <summary>
-        /// This transfers error messages from the DtoValidation methods to the MVC modelState error dictionary.
-        /// It looks for errors that have member names corresponding to the properties in the displayDto.
-        /// This means that errors assciated with a field on display will show next to the name. 
-        /// Other errors will be shown in the ValidationSummary
+        /// This copies errors to the ModelState. Errors on properties that are not in the displayDto are shown at the top (i.e. key "")
         /// </summary>
-        /// <param name="errorHolder">The interface that holds the errors</param>
-        /// <param name="modelState">The MVC modelState to add errors to</param>
-        /// <param name="displayDto">This is the Dto that will be used to display the error messages</param>
-        public static void CopyErrorsToModelState<T>(this ISuccessOrErrors errorHolder, ModelStateDictionary modelState, T displayDto) 
+        public static void CopyErrorsToModelState<T>(this IStatusGeneric status, ModelStateDictionary modelState, T displayDto) 
         {
-            if (errorHolder.IsValid) return;
+            if (status.IsValid) return;
 
             var namesThatWeShouldInclude = PropertyNamesInDto(displayDto);
-            foreach (var error in errorHolder.Errors)
+            foreach (var error in status.Errors.Select(x => x.ErrorResult))
             {
                 if (!error.MemberNames.Any())
                     modelState.AddModelError("", error.ErrorMessage);
@@ -62,28 +58,30 @@ namespace SampleWebApp.Infrastructure
             }
         }
 
-        /// <summary>
-        /// This copies errors for general display where we are not returning to a page with the fields on them
-        /// </summary>
-        /// <param name="errorHolder"></param>
-        /// <param name="modelState"></param>
-        public static void CopyErrorsToModelState(this ISuccessOrErrors errorHolder, ModelStateDictionary modelState)
+        public static void CopyErrorsToModelState(this IStatusGeneric status, ModelStateDictionary modelState)
         {
-            if (errorHolder.IsValid) return;
+            if (status.IsValid) return;
 
-            foreach (var error in errorHolder.Errors)
-                    modelState.AddModelError("", error.ErrorMessage);
+            foreach (var error in status.Errors)
+                modelState.AddModelError("", error.ErrorResult.ErrorMessage);
         }
 
-
         /// <summary>
-        /// This returns the ModelState errors as a json array containing objects with the PropertyName and the first error message.
-        /// Must only be called if there are model errors.
+        /// This returns the (html encoded) errors as: a html p if only one error, otherwise as an unordered list
         /// </summary>
-        /// <param name="modelState"></param>
-        /// <returns>It returns a JsonNetResult with one parameter called errors which contains key value pairs.
-        /// The key is the name of the property which had the error, or is empty string if global error.
-        /// The value is an array of error strings for that property key</returns>
+        public static string ErrorsAsHtml(this IStatusGeneric status)
+        {
+            if (status.IsValid)
+                throw new InvalidOperationException("You should not call this if there are no errors.");
+
+            var errors = status.Errors
+                .Select(x => HtmlEncoder.Default.Encode(FormatParamNames(x.ErrorResult) + x.ErrorResult.ErrorMessage))
+                .ToList();
+            return errors.Count == 1
+                ? $"<p>{errors[0]}</p>"
+                : "<ul>" + string.Concat(errors.Select(x => $"<li>{x}</li>")) + "</ul>";
+        }
+
         public static JsonResult ReturnModelErrorsAsJson(this ModelStateDictionary modelState)
         {
             if (modelState.IsValid)
@@ -103,30 +101,16 @@ namespace SampleWebApp.Infrastructure
             if (emptyNameErrors.Any())
                 dict[string.Empty] = new { errors = emptyNameErrors };
 
-            var result = new JsonResult { Data = new { errorsDict = dict } };
-
-            return result;
+            return new JsonResult(new { errorsDict = dict });
         }
 
-        /// <summary>
-        /// This returns and errorsDict with any errors in ISuccessOrErrors transferred
-        /// It looks for errors that have member names corresponding to the properties in the displayDto.
-        /// This means that errors assciated with a field on display will show next to the name. 
-        /// Other errors will be shown in the ValidationSummary
-        /// Should only be called if there is an error
-        /// </summary>
-        /// <param name="errorHolder">The interface that holds the errors</param>
-        /// <param name="displayDto">Dto that the error messages came from</param>
-        /// <returns>It returns a JsonNetResult with one parameter called errors which contains key value pairs.
-        /// The key is the name of the property which had the error, or is empty string if global error.
-        /// The value is an array of error strings for that property key</returns>
-        public static JsonResult ReturnErrorsAsJson<T>(this ISuccessOrErrors errorHolder, T displayDto)
+        public static JsonResult ReturnErrorsAsJson<T>(this IStatusGeneric status, T displayDto)
         {
-            if (errorHolder.IsValid)
-                throw new ArgumentException("You should only call ReturnErrorsAsJson when there are errors in the status", "errorHolder");
+            if (status.IsValid)
+                throw new ArgumentException("You should only call ReturnErrorsAsJson when there are errors in the status", nameof(status));
 
             var modelState = new ModelStateDictionary();
-            errorHolder.CopyErrorsToModelState(modelState, displayDto);
+            status.CopyErrorsToModelState(modelState, displayDto);
             return modelState.ReturnModelErrorsAsJson();
         }
 
@@ -139,5 +123,11 @@ namespace SampleWebApp.Infrastructure
                              .ToList();
         }
 
+        private static string FormatParamNames(ValidationResult validationResult)
+        {
+            return validationResult.MemberNames.Any()
+                ? string.Join(",", validationResult.MemberNames) + ": "
+                : string.Empty;
+        }
     }
 }

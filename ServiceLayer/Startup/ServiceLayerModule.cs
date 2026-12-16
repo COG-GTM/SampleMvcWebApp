@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: ServiceLayerModule.cs
@@ -24,10 +24,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-
+using System.Linq;
 using Autofac;
 using DataLayer.Startup;
-using GenericServices;
 
 namespace ServiceLayer.Startup
 {
@@ -35,7 +34,8 @@ namespace ServiceLayer.Startup
     {
 
         /// <summary>
-        /// This registers all items in service layer and below
+        /// This registers all items in service layer and below.
+        /// The DbContext and the GenericServices are registered via <see cref="ServiceLayerInitialise.AddServiceLayer"/>
         /// </summary>
         /// <param name="builder"></param>
         protected override void Load(ContainerBuilder builder)
@@ -45,12 +45,10 @@ namespace ServiceLayer.Startup
             builder.RegisterModule(new DataLayerModule());
 
             //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-
-            //and register the GenericServices assembly
-            builder.RegisterAssemblyTypes(typeof(IListService).Assembly).AsImplementedInterfaces();
-
+            //Register service layer: autowire the classes that implement interfaces defined in this assembly
+            builder.RegisterAssemblyTypes(ThisAssembly)
+                .Where(t => t.GetInterfaces().Any(i => i.Assembly == ThisAssembly))
+                .AsImplementedInterfaces();
         }
 
     }

@@ -30,13 +30,13 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using DataLayer.DataClasses.Concrete;
-using GenericServices.Core;
+using GenericServices;
 
 [assembly: InternalsVisibleTo("Tests")]
 
 namespace ServiceLayer.PostServices
 {
-    public class SimplePostDtoAsync : EfGenericDtoAsync<Post, SimplePostDtoAsync>
+    public class SimplePostDtoAsync : ILinkToEntity<Post>
     {
 
         [UIHint("HiddenInput")]
@@ -59,14 +59,6 @@ namespace ServiceLayer.PostServices
         /// </summary>
         public DateTime LastUpdatedUtc { get { return DateTime.SpecifyKind(LastUpdated, DateTimeKind.Utc); } }
 
-        public string TagNames { get { return string.Join(", ", Tags.Select(x => x.Name)); } }
-
-        //----------------------------------------------
-        //overridden properties or methods
-
-        protected override CrudFunctions SupportedFunctions
-        {
-            get { return CrudFunctions.List; }
-        }
+        public string TagNames { get { return string.Join(", ", (Tags ?? Enumerable.Empty<Tag>()).Select(x => x.Name)); } }
     }
 }

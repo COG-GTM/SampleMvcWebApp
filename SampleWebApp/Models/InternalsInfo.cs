@@ -25,7 +25,7 @@
 // SOFTWARE.
 #endregion
 using System;
-using System.Diagnostics;
+using System.ComponentModel.DataAnnotations;
 using System.Threading;
 
 namespace SampleWebApp.Models
@@ -37,6 +37,7 @@ namespace SampleWebApp.Models
 
         public int AvailableThreads { get; private set; }
 
+        [Display(Name = "GC available MBytes")]
         public int AvailableMbytes { get; private set; }
 
         public int HeapMemoryUsedKbytes { get; private set; }
@@ -53,7 +54,8 @@ namespace SampleWebApp.Models
             WorkerThreads = workerThreads;
             AvailableThreads = availableThreads;
 
-            AvailableMbytes = (int)new PerformanceCounter("Memory", "Available MBytes", true).RawValue;
+            //The Windows "Available MBytes" performance counter is not cross-platform, so this is the memory available to the .NET GC
+            AvailableMbytes = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
 
             HeapMemoryUsedKbytes = (int)(GC.GetTotalMemory(true)/1000);
         }
