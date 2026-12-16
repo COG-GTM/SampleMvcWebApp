@@ -231,7 +231,8 @@ namespace Tests.UnitTests.Group03ServiceLayer
         {
             //SETUP
             var builder = new ContainerBuilder();
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
+            //Autofac 4+ fails at Build if a registered type has no public ctor, so we exclude ClassWithPrivateCtor
+            builder.RegisterAssemblyTypes(GetType().Assembly).Where(t => t.GetConstructors().Any()).AsImplementedInterfaces();
             builder.RegisterGeneric(typeof(GenericInterface<>)).As(typeof(IGenericInterface<>));
             var container = builder.Build();
 
@@ -255,14 +256,11 @@ namespace Tests.UnitTests.Group03ServiceLayer
             //SETUP
             var builder = new ContainerBuilder();
             builder.RegisterType<ClassWithPrivateCtor>().As<IClassWithPrivateCtor>();
-            var container = builder.Build();
 
             //ATTEMPT & VERIFY
-            using (var lifetimeScope = container.BeginLifetimeScope())
-            {
-                var ex = Assert.Throws<Autofac.Core.DependencyResolutionException>(() => lifetimeScope.Resolve<IClassWithPrivateCtor>());
-                ex.Message.ShouldStartWith("No constructors on type");
-            }
+            //Autofac 4+ checks for usable ctors when the container is built, rather than when the type is resolved
+            var ex = Assert.Throws<Autofac.Core.Activators.Reflection.NoConstructorsFoundException>(() => builder.Build());
+            ex.Message.ShouldStartWith("No constructors on type");
 
         }
 
@@ -271,7 +269,8 @@ namespace Tests.UnitTests.Group03ServiceLayer
         {
             //SETUP
             var builder = new ContainerBuilder();
-            builder.RegisterType<ClassWithPrivateCtor>().As<IClassWithPrivateCtor>();
+            builder.RegisterType<ClassWithPrivateCtor>().As<IClassWithPrivateCtor>()
+                .FindConstructorsWith(t => t.GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance));
             builder.RegisterGeneric(typeof (ClassToTestClassWithPrivateCtor<>))
                 .As(typeof (IClassToTestClassWithPrivateCtor<>))
                 .OnActivating(e =>

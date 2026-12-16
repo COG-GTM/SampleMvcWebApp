@@ -28,8 +28,7 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Reflection;
-using System.Web.Helpers;
-using Newtonsoft.Json;
+using System.Text.Json;
 using NUnit.Framework;
 
 namespace Tests.Helpers
@@ -50,7 +49,7 @@ namespace Tests.Helpers
 
         public static string SerialiseToJson(this object data)
         {
-            return Json.Encode(data);
+            return JsonSerializer.Serialize(data);
         }
 
         public static string AssertJsonPropertyPresentAndReturnValue<TSource, TProperty>

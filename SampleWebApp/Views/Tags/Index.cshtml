@@ -12,13 +12,13 @@
 }
 @if (TempData["errorMessage"] != null)
 {
-    <div class="text-danger"><strong>@TempData["errorMessage"]</strong></div>
+    <div class="text-danger"><strong>@Html.Raw(TempData["errorMessage"])</strong></div>
 }
 
 <p>
     This is a demonstration of <a href="https://github.com/JonPSmith/GenericServices" target="_blank">GenericServices'</a>
     database CRUD (Create, Read, Update/Edit and Delete) services done synchronously, i.e no wait states to improve web site capacity.
-    (See @Html.ActionLink("Tags Async", "Index", "TagsAsync") for async versions of the same commands).
+    (See <a asp-controller="TagsAsync" asp-action="Index">Tags Async</a> for async versions of the same commands).
 </p>
 <p>
     Below you will see a table of Tags which can be manipulated. Tags are really simple so we use the direct GenericServices rather than 
@@ -30,8 +30,8 @@
 </p>
 <hr />
 <div>
-    <span>@Html.ActionLink("Create New Tag", "Create") | @Html.ActionLink("Posts Page", "Index", "Posts") | @Html.ActionLink("Blogs Page", "Index", "Blogs")</span>
-    <span class="pull-right"><strong>@Html.ActionLink("Explanation of the code", "CodeView")</strong></span>
+    <span><a asp-action="Create">Create New Tag</a> | <a asp-controller="Posts" asp-action="Index">Posts Page</a> | <a asp-controller="Blogs" asp-action="Index">Blogs Page</a></span>
+    <span class="pull-right"><strong><a asp-action="CodeView">Explanation of the code</a></strong></span>
 </div>
 <table class="table">
     <tr>
@@ -59,9 +59,9 @@
             @Html.DisplayFor(modelItem => item.PostsCount)
         </td>
         <td>
-            @Html.ActionLink("Edit", "Edit", new { id=item.TagId }) |
-            @Html.ActionLink("Details", "Details", new { id=item.TagId }) |
-            @Html.ActionLink("Delete", "Delete", new { id=item.TagId })
+            <a asp-action="Edit" asp-route-id="@item.TagId">Edit</a> |
+            <a asp-action="Details" asp-route-id="@item.TagId">Details</a> |
+            <a asp-action="Delete" asp-route-id="@item.TagId">Delete</a>
         </td>
     </tr>
 }

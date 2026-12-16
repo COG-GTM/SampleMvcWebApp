@@ -26,12 +26,12 @@
 #endregion
 using System;
 using System.Collections.Generic;
-using System.Data.Entity;
 using System.Linq;
 using DataLayer.DataClasses;
 using DataLayer.Startup.Internal;
-using GenericLibsBase;
-using GenericServices;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace DataLayer.Startup
 {
@@ -39,9 +39,6 @@ namespace DataLayer.Startup
 
     public static class DataLayerInitialise
     {
-
-        private static IGenericLogger _logger;
-
         private static readonly Dictionary<TestDataSelection, string> XmlBlogsDataFileManifestPath = new Dictionary<TestDataSelection, string>
             {
                 {TestDataSelection.Small, "DataLayer.Startup.Internal.BlogsContentSimple.xml"},
@@ -49,50 +46,62 @@ namespace DataLayer.Startup
             };
 
         /// <summary>
-        /// This should be called at Startup
+        /// Registers the <see cref="SampleWebAppDb"/> (scoped, i.e. one instance per request/lifetime scope)
         /// </summary>
-        /// <param name="isAzure">true if running on azure (used for configuring retry policy and BuildSqlConnectionString UserId)</param>
-        /// <param name="canCreateDatabase">true if the database provider allows the app to drop/create a database</param>
-        public static void InitialiseThis(bool isAzure, bool canCreateDatabase)
+        public static IServiceCollection AddDataLayer(this IServiceCollection services, string connectionString, bool isAzure)
         {
-            EfConfiguration.IsAzure = isAzure;
-            _logger = GenericLibsBaseConfig.GetLogger("DataLayerInitialise");
-
-            //Initialiser for the database. Only used when first access is made
-            if (canCreateDatabase)
-                Database.SetInitializer(new CreateDatabaseIfNotExists<SampleWebAppDb>());
-            else
-                //This initializer will not try to change the database
-                Database.SetInitializer(new NullDatabaseInitializer<SampleWebAppDb>());
+            return services.AddDbContext<SampleWebAppDb>(options => options
+                .UseSqlServer(connectionString, sqlOptions =>
+                {
+                    if (isAzure)
+                        sqlOptions.EnableRetryOnFailure();
+                }));
         }
 
-        public static void ResetBlogs(SampleWebAppDb context, TestDataSelection selection)
+        /// <summary>
+        /// This creates the database if it doesn't exist (and optionally deletes it first), but only if the host allows that.
+        /// </summary>
+        public static void InitialiseThis(SampleWebAppDb context, bool canCreateDatabase, bool recreateDatabase = false)
         {
-            try
-            {
-                context.Posts.ToList().ForEach(x => context.Posts.Remove(x));
-                context.Tags.ToList().ForEach(x => context.Tags.Remove(x));
-                context.Blogs.ToList().ForEach(x => context.Blogs.Remove(x));
-                context.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                _logger.Critical("Exception when resetting the blogs", ex);
-                throw;
-            }
+            if (!canCreateDatabase)
+                //The host does not allow the database to be created/dropped, so we leave the database as it is
+                return;
 
-            var bloggers = LoadDbDataFromXml.FormBlogsWithPosts(XmlBlogsDataFileManifestPath[selection]);
-
-            context.Blogs.AddRange(bloggers);
-            var status = context.SaveChangesWithChecking();
-            if (!status.IsValid)
-            {
-                _logger.CriticalFormat("Error when resetting courses data. Error:\n{0}",
-                    string.Join(",", status.Errors));
-                throw new FormatException("problem writing to database. See log.");
-            }
+            if (recreateDatabase)
+                context.Database.EnsureDeleted();
+            context.Database.EnsureCreated();
         }
 
+        public static void ResetBlogs(SampleWebAppDb context, TestDataSelection selection, ILogger logger = null)
+        {
+            var strategy = context.Database.CreateExecutionStrategy();
+            strategy.Execute(() =>
+            {
+                context.ChangeTracker.Clear();
+                using var transaction = context.Database.BeginTransaction();
+                try
+                {
+                    //The TagPosts join rows are removed by the database's cascade delete
+                    context.Posts.ExecuteDelete();
+                    context.Tags.ExecuteDelete();
+                    context.Blogs.ExecuteDelete();
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogCritical(ex, "Exception when resetting the blogs");
+                    throw;
+                }
+
+                var bloggers = LoadDbDataFromXml.FormBlogsWithPosts(XmlBlogsDataFileManifestPath[selection]);
+                context.Blogs.AddRange(bloggers);
+                var status = context.SaveChangesWithChecking();
+                if (!status.IsValid)
+                {
+                    logger?.LogCritical("Error when resetting courses data. Error:\n{Errors}", status.GetAllErrors());
+                    throw new FormatException("problem writing to database. See log.");
+                }
+                transaction.Commit();
+            });
+        }
     }
-
 }

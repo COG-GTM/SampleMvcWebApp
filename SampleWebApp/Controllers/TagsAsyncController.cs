@@ -1,4 +1,4 @@
-﻿#region licence
+#region licence
 // The MIT License (MIT)
 // 
 // Filename: TagsAsyncController.cs
@@ -24,11 +24,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Data.Entity;
 using System.Threading.Tasks;
-using System.Web.Mvc;
 using DataLayer.DataClasses.Concrete;
 using GenericServices;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using SampleWebApp.Infrastructure;
 using ServiceLayer.TagServices;
 
@@ -40,84 +40,93 @@ namespace SampleWebApp.Controllers
     /// </summary>
     public class TagsAsyncController : Controller
     {
+        private readonly ICrudServicesAsync _service;
+
+        public TagsAsyncController(ICrudServicesAsync service)
+        {
+            _service = service;
+        }
+
         // GET: TagsAsync
-        public async Task<ActionResult> Index(IListService service)
+        public async Task<IActionResult> Index()
         {
-            return View(await service.GetAll<TagListDto>().ToListAsync());
+            return View(await _service.ReadManyNoTracked<TagListDto>().ToListAsync());
         }
 
-        public async Task<ActionResult> Details(int id, IDetailServiceAsync service)
+        public async Task<IActionResult> Details(int id)
         {
-            return View((await service.GetDetailAsync<Tag>(id)).Result);
+            var tag = await _service.ReadSingleAsync<Tag>(id);
+            return tag == null ? NotFound() : View(tag);
         }
 
 
-        public async Task<ActionResult> Edit(int id, IUpdateSetupServiceAsync service)
+        public async Task<IActionResult> Edit(int id)
         {
-            return View((await service.GetOriginalAsync<Tag>(id)).Result);
+            var tag = await _service.ReadSingleAsync<Tag>(id);
+            return tag == null ? NotFound() : View(tag);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Edit(Tag tag, IUpdateServiceAsync service)
+        public async Task<IActionResult> Edit(Tag tag)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
                 return View(tag);
 
-            var response = await service.UpdateAsync(tag);
-            if (response.IsValid)
+            await _service.UpdateAndSaveAsync(tag);
+            if (_service.IsValid)
             {
-                TempData["message"] = response.SuccessMessage;
+                TempData["message"] = _service.Message;
                 return RedirectToAction("Index");
             }
 
             //else errors, so copy the errors over to the ModelState and return to view
-            response.CopyErrorsToModelState(ModelState, tag);
+            _service.CopyErrorsToModelState(ModelState, tag);
             return View(tag);
         }
 
-        public ActionResult Create()
+        public IActionResult Create()
         {
             return View(new Tag());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Create(Tag tag, ICreateServiceAsync service)
+        public async Task<IActionResult> Create(Tag tag)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
                 return View(tag);
 
-            var response = await service.CreateAsync(tag);
-            if (response.IsValid)
+            await _service.CreateAndSaveAsync(tag);
+            if (_service.IsValid)
             {
-                TempData["message"] = response.SuccessMessage;
+                TempData["message"] = _service.Message;
                 return RedirectToAction("Index");
             }
 
             //else errors, so copy the errors over to the ModelState and return to view
-            response.CopyErrorsToModelState(ModelState, tag);
+            _service.CopyErrorsToModelState(ModelState, tag);
             return View(tag);
         }
 
-        public async Task<ActionResult> Delete(int id, IDeleteServiceAsync service)
+        public async Task<IActionResult> Delete(int id)
         {
 
-            var response = await service.DeleteAsync<Tag>(id);
-            if (response.IsValid)
-                TempData["message"] = response.SuccessMessage;
+            await _service.DeleteAndSaveAsync<Tag>(id);
+            if (_service.IsValid)
+                TempData["message"] = _service.Message;
             else
                 //else errors, so send back an error message
-                TempData["errorMessage"] = new MvcHtmlString(response.ErrorsAsHtml());
+                TempData["errorMessage"] = _service.ErrorsAsHtml();
 
             return RedirectToAction("Index");
         }
 
         //--------------------------------------------
 
-        public ActionResult CodeView()
+        public IActionResult CodeView()
         {
             return View();
         }

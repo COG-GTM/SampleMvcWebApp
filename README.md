@@ -1,5 +1,9 @@
-SampleMvcWebApp
+﻿SampleMvcWebApp
 ===============
+
+> **This fork now runs on ASP.NET Core 8 / EF Core 8 / EfCore.GenericServices, cross-platform.**
+> See [MIGRATION_NOTES.md](MIGRATION_NOTES.md) for how to run it (Windows LocalDB or a SQL Server container) and what changed.
+> The text below describes the original ASP.NET MVC5 / EF6 version.
 
 SampleMvcWebApp is a ASP.NET MVC5 web site designed to show number of useful methods for building enterprise
  grade web applications using ASP.NET MVC5 and Entity Framework 6. 
