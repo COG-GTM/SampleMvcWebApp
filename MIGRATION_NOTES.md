@@ -55,6 +55,7 @@ On Windows the defaults in `appsettings.json` use `(localdb)\mssqllocaldb` (`Sam
 - **Bundles** are served at `/bundles/javascript.js`, `/bundles/jqueryval.js` and `/Content/css.css` (minified in all environments) instead of `/bundles/javascript?v=…`.
 - **Error page** is a plain `Views/Shared/Error.cshtml` via `UseExceptionHandler` outside Development (the Developer Exception Page in Development). HSTS and HTTPS redirection are on outside Development.
 - **Internals page**: the Windows-only `Available MBytes` performance counter is replaced by `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes` (memory available to the .NET runtime, not free physical memory).
+- **No request validation.** MVC 5 rejected form posts containing HTML markup (`<`, `>`) with an exception; ASP.NET Core has no equivalent, so such text is saved and Razor HTML-encodes it on display. The validation guide pages were updated.
 - **PostsAsync has no blog-id filter**, same as the legacy app (only the sync Posts list filters).
 - **Tests.** `Test11AutoFacModules` now checks the real registration path (services from `AddServiceLayer` populated into Autofac with the layer modules) and boots the web app with `WebApplicationFactory<Program>`. `Test10DiSimple` was adjusted for Autofac 8 (types without a public ctor fail when the container is built, not when resolved). `Check18TestModelStateMixedErrorsOnly` compares the JSON ignoring key order because ASP.NET Core's `ModelStateDictionary` doesn't keep insertion order. The test DB is recreated once per run (`TestDatabaseSetup`).
 
