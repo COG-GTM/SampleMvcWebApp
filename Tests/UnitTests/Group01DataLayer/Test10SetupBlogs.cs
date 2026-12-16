@@ -29,6 +29,8 @@ using System.Linq;
 using DataLayer.DataClasses;
 using DataLayer.Startup;
 using DataLayer.Startup.Internal;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using Tests.Helpers;
 
@@ -117,6 +119,22 @@ namespace Tests.UnitTests.Group01DataLayer
                 db.Blogs.Count().ShouldEqual(2);
                 db.Posts.Count().ShouldEqual(3);
                 db.Tags.Count().ShouldEqual(3);
+            }
+        }
+
+        [Test]
+        public void Check21InitialiseWithoutCreateDatabaseDoesNotCreateIt()
+        {
+            //SETUP
+            var connection = new SqlConnectionStringBuilder(TestDb.ConnectionString) { InitialCatalog = "SampleWebAppDbNeverCreated" };
+            var options = new DbContextOptionsBuilder<SampleWebAppDb>().UseSqlServer(connection.ConnectionString).Options;
+            using (var db = new SampleWebAppDb(options))
+            {
+                //ATTEMPT
+                DataLayerInitialise.InitialiseThis(db, canCreateDatabase: false);
+
+                //VERIFY
+                db.Database.CanConnect().ShouldEqual(false);
             }
         }
     }
