@@ -17,7 +17,7 @@
 ## Running on Linux (or any OS)
 
 ```bash
-docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<password>' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<password>' -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
 
 # web app (database SampleWebAppDb is created empty on first start, use Posts > Reset to load the sample data)
 export ConnectionStrings__SampleWebAppDb='Server=localhost,1433;Database=SampleWebAppDb;User Id=sa;Password=<password>;TrustServerCertificate=True;MultipleActiveResultSets=True'
@@ -29,6 +29,8 @@ dotnet test SampleWebApp.sln
 ```
 
 On Windows the defaults in `appsettings.json` use `(localdb)\mssqllocaldb` (`SampleWebAppDb` for the app, `TestSampleWebAppDb` for the tests), as before. No passwords are stored in the repo.
+
+`Microsoft.Data.SqlClient` (used by EF Core) defaults to `Encrypt=True`, unlike EF6's `System.Data.SqlClient`. An existing connection string to a server with a self-signed certificate will fail at startup unless it adds `TrustServerCertificate=True` (or `Encrypt=False`), or the server gets a trusted certificate.
 
 ## Verification results (Linux, SQL Server 2022 container)
 
