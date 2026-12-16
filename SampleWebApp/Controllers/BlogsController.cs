@@ -1,4 +1,4 @@
-#region licence
+﻿#region licence
 // The MIT License (MIT)
 // 
 // Filename: BlogsController.cs
@@ -60,7 +60,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Blog blog)
+        public IActionResult Edit([Bind("BlogId,Name,EmailAddress")] Blog blog)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
@@ -85,7 +85,7 @@ namespace SampleWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Blog blog)
+        public IActionResult Create([Bind("Name,EmailAddress")] Blog blog)
         {
             if (!ModelState.IsValid)
                 //model errors so return immediately
