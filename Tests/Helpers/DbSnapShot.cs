@@ -24,7 +24,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Collections.Generic;
 using System.Linq;
 using DataLayer.DataClasses;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +44,7 @@ namespace Tests.Helpers
         public DbSnapShot(SampleWebAppDb db)
         {
             NumBlogs = db.Blogs.Count();
-            NumPostTagLinks = db.Set<Dictionary<string, object>>("TagPosts").Count();
+            NumPostTagLinks = db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM dbo.TagPosts").Single();
             NumPosts = db.Posts.Count();
             NumTags = db.Tags.Count();
         }
