@@ -151,3 +151,6 @@ Read `ConnectionStrings__SampleWebAppDbTest` (required; e.g. database `SampleWeb
 - Web (Task B): `ResetBlogs` does not reseed identities, so Blog/Tag/Post ids change after `Posts/Reset` → curl/E2E scripts must read ids from the page (e.g. Posts/Create `<option value>`), never hard-code `1`.
 - Web (Task B): `DetailPostDto.Title` has no `[Required]` (legacy too); an empty title is only reported by entity validation, so it is hidden while the "blogger not selected"/"select at least one tag" errors are present.
 - Web (Task B): label the post dropdown/listbox with `<label asp-for="Bloggers.SelectedValue">` / `<label asp-for="UserChosenTags.FinalSelection">` so `for` matches the rendered select ids.
+
+## 13. Recorded E2E (integration PR #124)
+One browser run on a fresh `SampleWebAppDb-E2E` database (SQL Server 2022): seed 4 blogs / 17 posts / 8 tags; tag and post create/edit/delete; blog create/edit; duplicate slug rejected on `Slug`; Posts › Reset back to 17; edit persisted across an app restart. Recording is linked in the PR #124 comment.
