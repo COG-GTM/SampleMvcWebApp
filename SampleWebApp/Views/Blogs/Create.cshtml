@@ -1,9 +1,6 @@
 ﻿@model DataLayer.DataClasses.Concrete.Blog
 
-@using (Html.BeginForm()) 
-{
-    @Html.AntiForgeryToken()
-    
+<form asp-action="Create" method="post">
     <div class="form-horizontal">
         <h4>Blog</h4>
         <hr />
@@ -30,7 +27,7 @@
             </div>
         </div>
     </div>
-}
+</form>
 
 <div>
     @Html.ActionLink("Back to List", "Index")

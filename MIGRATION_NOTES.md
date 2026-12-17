@@ -51,6 +51,10 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - The Post↔Tag join is an implicit EF Core many-to-many (no CLR type, no `TagPosts`) → count links with `db.Set<Dictionary<string, object>>(joinEntityType.Name)` instead of raw SQL.
 - `Take(n)` without `OrderBy` returns a different row set from SQL Server per query → order before comparing.
 - `System.Text.Json` escapes `'` as `\u0027` in `JsonResult.Value` serialisation; Core's object validator, like MVC 5, only runs `IValidatableObject.Validate` when all property attributes pass.
+- Tests: EF Core has no lazy loading, so `Post.Blogger` is null without `.Include(x => x.Blogger)` and an unloaded collection is null or empty (EF6 relied on `virtual` lazy loading).
+- Tests: re-adding an `AsNoTracking()` entity with its key still set fails on the identity column (EF6 ignored the key on `Add`) → set `PostId = 0` first.
+- Tests: NUnit 4 dropped `Assert.Fail(format, args)` → interpolated message; legacy `TimeSpan.Milliseconds` (component, 0–999) checks → `TotalMilliseconds`.
+- Tests: MVC 5 `DefaultModelBinder` validation → `IObjectModelValidator` from `AddMvcCore().AddDataAnnotations()` with an `ActionContext`; it gives the same `ModelState` keys (`""` for model-level errors).
 
 ## 11. BINDING cross-project API contract
 All three workstreams code against exactly these signatures. Deviations must be minimal and listed in the PR description.
@@ -139,3 +143,9 @@ Config: `ConnectionStrings:SampleWebAppDb`, `HostType` (`LocalHost` | `WebWiz` |
 Read `ConnectionStrings__SampleWebAppDbTest` (required; e.g. database `SampleWebAppDb-Test` on the dev container); never the app's `ConnectionStrings__SampleWebAppDb`.
 - `ResetBlogs` uses `ExecuteDelete` (Posts → Tags → Blogs; `PostTag` rows cascade) which bypasses the change tracker → `ChangeTracker.Clear()` first; the user transaction must sit inside `strategy.Execute` or `EnableRetryOnFailure` (Azure) throws.
 - `dotnet-ef` uses `SampleWebAppDbDesignTimeFactory`, which reads `ConnectionStrings__SampleWebAppDb` (falls back to a passwordless localhost string, fine for `migrations add`).
+- Web (Task B): static files are case-sensitive on Linux; legacy bundle referenced `~/Content/site.css` but the file is `Site.css` → reference the exact name in `_Layout`.
+- Web (Task B): Core `ModelStateDictionary` enumerates keys in ordinal (prefix-tree) order, not insertion order, and `Keys` has no `Count` property → tests on `ReturnModelErrorsAsJson` must be key-order independent and use `Keys.Count()`.
+- Web (Task B): `<form asp-action=... method="post">` emits the antiforgery token itself; drop the old `@Html.AntiForgeryToken()`. The form tag helper keeps the ambient `id`, so `asp-action="Edit"` posts to `/X/Edit/{id}`.
+- Web (Task B): `ResetBlogs` does not reseed identities, so Blog/Tag/Post ids change after `Posts/Reset` → curl/E2E scripts must read ids from the page (e.g. Posts/Create `<option value>`), never hard-code `1`.
+- Web (Task B): `DetailPostDto.Title` has no `[Required]` (legacy too); an empty title is only reported by entity validation, so it is hidden while the "blogger not selected"/"select at least one tag" errors are present.
+- Web (Task B): label the post dropdown/listbox with `<label asp-for="Bloggers.SelectedValue">` / `<label asp-for="UserChosenTags.FinalSelection">` so `for` matches the rendered select ids.

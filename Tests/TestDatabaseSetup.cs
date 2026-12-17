@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: FilterConfig.cs
-// Date Created: 2014/05/20
+// Filename: TestDatabaseSetup.cs
+// Date Created: 2026/12/17
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,16 +24,23 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Web;
-using System.Web.Mvc;
+using DataLayer.DataClasses;
+using DataLayer.Startup;
+using NUnit.Framework;
+using Tests.Helpers;
 
-namespace SampleWebApp
+namespace Tests
 {
-    public class FilterConfig
+    [SetUpFixture]
+    public class TestDatabaseSetup
     {
-        public static void RegisterGlobalFilters(GlobalFilterCollection filters)
+        [OneTimeSetUp]
+        public void MigrateTestDatabase()
         {
-            filters.Add(new HandleErrorAttribute());
+            using (var db = new SampleWebAppDb(TestDbHelper.Options))
+            {
+                DataLayerInitialise.InitialiseThis(db, true);
+            }
         }
     }
 }
