@@ -55,5 +55,5 @@ DI is used throughout this web site, but specific examples are:
  - Inserting the required services into a controller by action parameter injection.
  - DI is also used for creating the GenericService etc. See Code Explanation for more information.
 
-Note that the SampleMvcWebApp uses AutoFac dependency injection framework, 
-but the framework allows you to replace AutoFac with your own favourite DI tool.
+Note that the .NET 10 version of SampleMvcWebApp uses the ASP.NET Core built-in dependency injection container
+(the original MVC5 version used AutoFac).

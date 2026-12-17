@@ -152,13 +152,11 @@
 
 <h3 id="di-section">How <abbr title="Dependency Injection">DI</abbr> is used in SampleMvcWebApp</h3>
 <p>
-    Using <abbr title="Dependency Injection">DI</abbr> to inject Action parameters (see
-    <a href="https://github.com/JonPSmith/SampleMvcWebApp/blob/master/SampleWebApp/Infrastructure/DiModelBinder.cs" target="_blank">MVC module that does this</a>)
+    Using <abbr title="Dependency Injection">DI</abbr> to inject Action parameters (action parameters marked
+    <code>[FromServices]</code> are resolved by ASP.NET Core's built-in model binding)
     in a Controller is a short and efficient way of injecting specific services to each action.
-    Also by using Generic DI binding
-    (see <a href="https://github.com/autofac/Autofac/wiki/Open-Generics">example from AutoFac</a>) means that the DI can define all the
-    possible service options quickly in its registartion file
-    (see <a href="https://github.com/JonPSmith/SampleMvcWebApp/blob/master/ServiceLayer/Startup/ServiceLayerModule.cs" target="_blank">in SampleMvcWebApp</a>)
+    The services, including the open generic GenericServices interfaces, are registered with the built-in
+    <code>IServiceCollection</code> in <code>AddServiceLayer</code> (ServiceLayer/Startup).
 </p>
 <p>
     See the DI section in @Html.ActionLink("Posts Explanation", "CodeView", "Posts") page as the rules are the same for both normal and async services.
