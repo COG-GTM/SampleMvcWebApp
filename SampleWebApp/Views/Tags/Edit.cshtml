@@ -6,10 +6,7 @@
 
 <h2>Edit</h2>
 
-@using (Html.BeginForm())
-{
-    @Html.AntiForgeryToken()
-    
+<form asp-action="Edit" method="post">
     <div class="form-horizontal">
         <h4>Tag</h4>
         <hr />
@@ -38,10 +35,10 @@
             </div>
         </div>
     </div>
-}
+</form>
 
 <div>
     @Html.ActionLink("Back to List", "Index")
 </div>
 <hr />
-@Html.Partial("TagValidation")
+<partial name="TagValidation" />
