@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: EfConfiguration.cs
-// Date Created: 2014/08/14
+// Filename: BizLayerServiceCollectionExtensions.cs
+// Date Created: 2014/07/11
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,24 +24,19 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using Microsoft.Extensions.DependencyInjection;
 
-using System.Data.Entity;
-using System.Data.Entity.SqlServer;
-
-namespace DataLayer.DataClasses
+namespace BizLayer.Startup
 {
-    public class EfConfiguration : DbConfiguration
+    public static class BizLayerServiceCollectionExtensions
     {
-        /// <summary>
-        /// This flag should be set to true if we are working with an Azure database.
-        /// It should be set before EF uses the configuration, i.e. beofre the first access 
-        /// </summary>
-        public static bool IsAzure { get; internal set; }
 
-        public EfConfiguration()
+        /// <summary>
+        /// This registers all items in the business layer
+        /// </summary>
+        public static IServiceCollection AddBizLayer(this IServiceCollection services)
         {
-            if (IsAzure)
-                SetExecutionStrategy("System.Data.SqlClient", () => new SqlAzureExecutionStrategy());
+            return services;
         }
 
     }
