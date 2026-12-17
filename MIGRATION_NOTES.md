@@ -55,7 +55,7 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - Tests: re-adding an `AsNoTracking()` entity with its key still set fails on the identity column (EF6 ignored the key on `Add`) → set `PostId = 0` first.
 - Tests: NUnit 4 dropped `Assert.Fail(format, args)` → interpolated message; legacy `TimeSpan.Milliseconds` (component, 0–999) checks → `TotalMilliseconds`.
 - Tests: MVC 5 `DefaultModelBinder` validation → `IObjectModelValidator` from `AddMvcCore().AddDataAnnotations()` with an `ActionContext`; it gives the same `ModelState` keys (`""` for model-level errors).
-- Tests: `WebApplicationFactory<Program>` runs `Program` in `Development`, which loads the app's `appsettings.Development.json` connection string → `TestWebApplicationFactory` sets `ConnectionStrings:SampleWebAppDb` to the test database with both `UseSetting` and `ConfigureAppConfiguration`, and `Test11DiServiceSetup` asserts the resolved `SampleWebAppDb` points at it.
+- Tests: `WebApplicationFactory<Program>` runs `Program` in `Development`, which loads the app's user-secrets connection string → `TestWebApplicationFactory` sets `ConnectionStrings:SampleWebAppDb` to the test database with both `UseSetting` and `ConfigureAppConfiguration`, and `Test11DiServiceSetup` asserts the resolved `SampleWebAppDb` points at it.
 - Tag slugs must match the legacy alphanumeric rule, so scripted POSTs need slugs like `webtag` (`web-tag` returns the Slug field error).
 
 ## 11. BINDING cross-project API contract

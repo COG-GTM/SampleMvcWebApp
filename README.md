@@ -1,6 +1,18 @@
 SampleMvcWebApp
 ===============
 
+> **Now on .NET 10.** This fork runs on ASP.NET Core MVC (`net10.0`), EF Core 10, EfCore.GenericServices 10 and the built-in DI container.
+> See [MIGRATION_NOTES.md](MIGRATION_NOTES.md) for what changed from the original MVC5 / EF6 / Autofac version.
+>
+> **Run locally** (needs the .NET 10 SDK and a SQL Server, e.g. the `mcr.microsoft.com/mssql/server:2022-latest` container):
+>
+> ```bash
+> dotnet user-secrets --project SampleWebApp set ConnectionStrings:SampleWebAppDb "Server=localhost,1433;Database=SampleWebAppDb;User Id=sa;Password=<your password>;TrustServerCertificate=True;MultipleActiveResultSets=True"
+> ASPNETCORE_ENVIRONMENT=Development dotnet run --project SampleWebApp --urls http://localhost:5000
+> ```
+>
+> The database is created on first run. **Tests** use their own database: set `ConnectionStrings__SampleWebAppDbTest` (database name must contain `Test`) and run `dotnet test`.
+
 SampleMvcWebApp is a ASP.NET MVC5 web site designed to show number of useful methods for building enterprise
  grade web applications using ASP.NET MVC5 and Entity Framework 6. 
 The code for this sample MVC web application, and the associated 

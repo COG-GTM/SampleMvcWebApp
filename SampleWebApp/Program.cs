@@ -14,7 +14,7 @@ var connectionString = builder.Configuration.GetConnectionString(SampleWebAppDb.
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         $"Connection string '{SampleWebAppDb.ConnectionStringName}' is not set. " +
-        $"Set it in user secrets, appsettings.Development.json or the ConnectionStrings__{SampleWebAppDb.ConnectionStringName} environment variable.");
+        $"Set it in user secrets or the ConnectionStrings__{SampleWebAppDb.ConnectionStringName} environment variable.");
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddServiceLayer(connectionString, hostType == HostTypes.Azure);
