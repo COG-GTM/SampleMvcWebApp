@@ -25,16 +25,13 @@
 // SOFTWARE.
 #endregion
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using DataLayer.DataClasses;
 using DataLayer.DataClasses.Concrete;
 using DataLayer.Startup;
 using GenericServices;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using ServiceLayer.PostServices;
@@ -142,16 +139,7 @@ namespace Tests.UnitTests.Group03ServiceLayer
         public void Test20ViaMvcSetup()
         {
             //SETUP
-            using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            {
-                builder.UseSetting("ConnectionStrings:" + SampleWebAppDb.ConnectionStringName, TestDbHelper.ConnectionString);
-                builder.UseSetting("HostType", "LocalHost");
-                builder.ConfigureAppConfiguration((context, config) => config.AddInMemoryCollection(new Dictionary<string, string>
-                {
-                    ["ConnectionStrings:" + SampleWebAppDb.ConnectionStringName] = TestDbHelper.ConnectionString,
-                    ["HostType"] = "LocalHost"
-                }));
-            });
+            using var factory = new TestWebApplicationFactory();
 
             //ATTEMPT & VERIFY
             CheckExampleServicesResolve(factory.Services);
