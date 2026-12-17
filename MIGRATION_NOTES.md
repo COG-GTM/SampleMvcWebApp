@@ -51,6 +51,10 @@ Builds with 0 errors; NUnit 2.6.3 54/54; all UI flows pass; DB starts empty and 
 - The Post↔Tag join is an implicit EF Core many-to-many (no CLR type, no `TagPosts`) → count links with `db.Set<Dictionary<string, object>>(joinEntityType.Name)` instead of raw SQL.
 - `Take(n)` without `OrderBy` returns a different row set from SQL Server per query → order before comparing.
 - `System.Text.Json` escapes `'` as `\u0027` in `JsonResult.Value` serialisation; Core's object validator, like MVC 5, only runs `IValidatableObject.Validate` when all property attributes pass.
+- Tests: EF Core has no lazy loading, so `Post.Blogger` is null without `.Include(x => x.Blogger)` and an unloaded collection is null or empty (EF6 relied on `virtual` lazy loading).
+- Tests: re-adding an `AsNoTracking()` entity with its key still set fails on the identity column (EF6 ignored the key on `Add`) → set `PostId = 0` first.
+- Tests: NUnit 4 dropped `Assert.Fail(format, args)` → interpolated message; legacy `TimeSpan.Milliseconds` (component, 0–999) checks → `TotalMilliseconds`.
+- Tests: MVC 5 `DefaultModelBinder` validation → `IObjectModelValidator` from `AddMvcCore().AddDataAnnotations()` with an `ActionContext`; it gives the same `ModelState` keys (`""` for model-level errors).
 
 ## 11. BINDING cross-project API contract
 All three workstreams code against exactly these signatures. Deviations must be minimal and listed in the PR description.

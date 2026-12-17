@@ -24,8 +24,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using System.Collections.Generic;
 using System.Linq;
 using DataLayer.DataClasses;
+using DataLayer.DataClasses.Concrete;
 
 namespace Tests.Helpers
 {
@@ -43,7 +45,8 @@ namespace Tests.Helpers
         public DbSnapShot(SampleWebAppDb db)
         {
             NumBlogs = db.Blogs.Count();
-            NumPostTagLinks = db.Database.SqlQuery<int>("SELECT COUNT(*) FROM dbo.TagPosts").First();
+            var postTagJoinEntityName = db.Model.FindEntityType(typeof(Post)).GetSkipNavigations().Single().JoinEntityType.Name;
+            NumPostTagLinks = db.Set<Dictionary<string, object>>(postTagJoinEntityName).Count();
             NumPosts = db.Posts.Count();
             NumTags = db.Tags.Count();
         }

@@ -25,10 +25,14 @@
 // SOFTWARE.
 #endregion
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Tests.Helpers
 {
@@ -68,33 +72,12 @@ namespace Tests.Helpers
         }
 
 
-        private class TestController : Controller
-        {
-            public ActionResult ValidDateTestModel(TestModel model)
-            {
-                // ReSharper disable once Mvc.ViewNotResolved
-                return View(model);
-            }
-        }
-
         public static ModelStateDictionary ReturnModelState(this TestModel model)
         {
-            var testController = new TestController();
-
-            var modelBinder = new ModelBindingContext()
-            {
-                ModelMetadata = ModelMetadataProviders.Current.GetMetadataForType(
-                                  () => model, model.GetType()),
-                ValueProvider = new NameValueCollectionValueProvider(
-                                    new NameValueCollection(), CultureInfo.InvariantCulture)
-            };
-            var binder = new DefaultModelBinder().BindModel(
-                             new ControllerContext(), modelBinder);
-            testController.ModelState.Clear();
-            testController.ModelState.Merge(modelBinder.ModelState);
-
-            var viewResult = (ViewResult) testController.ValidDateTestModel(model);
-            return viewResult.ViewData.ModelState;
+            var services = new ServiceCollection().AddLogging().AddMvcCore().AddDataAnnotations().Services.BuildServiceProvider();
+            var actionContext = new ActionContext(new DefaultHttpContext { RequestServices = services }, new RouteData(), new ActionDescriptor());
+            services.GetRequiredService<IObjectModelValidator>().Validate(actionContext, null, string.Empty, model);
+            return actionContext.ModelState;
         }
 
 
