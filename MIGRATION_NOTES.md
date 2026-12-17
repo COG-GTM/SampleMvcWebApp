@@ -137,3 +137,5 @@ Config: `ConnectionStrings:SampleWebAppDb`, `HostType` (`LocalHost` | `WebWiz` |
 
 ### Tests
 Read `ConnectionStrings__SampleWebAppDbTest` (required; e.g. database `SampleWebAppDb-Test` on the dev container); never the app's `ConnectionStrings__SampleWebAppDb`.
+- `ResetBlogs` uses `ExecuteDelete` (Posts → Tags → Blogs; `PostTag` rows cascade) which bypasses the change tracker → `ChangeTracker.Clear()` first; the user transaction must sit inside `strategy.Execute` or `EnableRetryOnFailure` (Azure) throws.
+- `dotnet-ef` uses `SampleWebAppDbDesignTimeFactory`, which reads `ConnectionStrings__SampleWebAppDb` (falls back to a passwordless localhost string, fine for `migrations add`).

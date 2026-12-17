@@ -26,10 +26,12 @@
 #endregion
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataLayer.DataClasses.Concrete
 {
-    public class Tag
+    public class Tag : IValidatableObject
     {
         [UIHint("HiddenInput")]
         public int TagId { get; set; }
@@ -48,6 +50,13 @@ namespace DataLayer.DataClasses.Concrete
         public override string ToString()
         {
             return string.Format("TagId: {0}, Name: {1}, Slug: {2}", TagId, Name, Slug);
+        }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (validationContext.GetService(typeof(DbContext)) is SampleWebAppDb db
+                && db.Tags.AsNoTracking().Any(x => x.TagId != TagId && x.Slug == Slug))
+                yield return new ValidationResult(string.Format("The Slug on tag '{0}' must be unique and is already being used.", Name), new[] { nameof(Slug) });
         }
     }
 }

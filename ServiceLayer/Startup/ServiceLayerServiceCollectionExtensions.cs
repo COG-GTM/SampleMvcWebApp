@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: DataLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: ServiceLayerServiceCollectionExtensions.cs
+// Date Created: 2026/12/17
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,27 +24,32 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.Runtime.CompilerServices;
-using Autofac;
+using System.Reflection;
 using DataLayer.DataClasses;
-using GenericServices;
+using DataLayer.Startup;
+using GenericServices.Configuration;
+using GenericServices.Setup;
+using Microsoft.Extensions.DependencyInjection;
+using ServiceLayer.PostServices;
 
-[assembly: InternalsVisibleTo("Tests")]
-
-namespace DataLayer.Startup
+namespace ServiceLayer.Startup
 {
-    public class DataLayerModule : Module
+    public static class ServiceLayerServiceCollectionExtensions
     {
-
-        protected override void Load(ContainerBuilder builder)
+        /// <summary>
+        /// This registers all items in service layer and below
+        /// </summary>
+        public static IServiceCollection AddServiceLayer(this IServiceCollection services, string connectionString, bool isAzure)
         {
+            services.AddDataLayer(connectionString, isAzure);
 
-            //Autowire the classes with interfaces
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
+            services.GenericServicesSimpleSetup<SampleWebAppDb>(
+                new GenericServicesConfig { DirectAccessValidateOnSave = true, DtoAccessValidateOnSave = true },
+                Assembly.GetAssembly(typeof(ServiceLayerServiceCollectionExtensions)));
 
-            //set Entity Framework context to instance per lifetime scope. 
-            //This is important as we get one context per lifetime, so all db classes are tracked together.
-            builder.RegisterType<SampleWebAppDb>().As<SampleWebAppDb>().As<IGenericServicesDbContext>().InstancePerLifetimeScope();
+            services.AddScoped<IDetailPostService, DetailPostService>();
+            services.AddScoped<IDetailPostServiceAsync, DetailPostServiceAsync>();
+            return services;
         }
     }
 }
