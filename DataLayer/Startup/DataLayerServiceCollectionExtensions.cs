@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: ServiceLayerModule.cs
-// Date Created: 2014/05/20
+// Filename: DataLayerServiceCollectionExtensions.cs
+// Date Created: 2026/12/17
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,34 +24,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
+using DataLayer.DataClasses;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
-using Autofac;
-using DataLayer.Startup;
-using GenericServices;
-
-namespace ServiceLayer.Startup
+namespace DataLayer.Startup
 {
-    public class ServiceLayerModule : Module
+    public static class DataLayerServiceCollectionExtensions
     {
-
         /// <summary>
-        /// This registers all items in service layer and below
+        /// This registers the DataLayer's DbContext (scoped, so all db classes in a request are tracked together)
         /// </summary>
-        /// <param name="builder"></param>
-        protected override void Load(ContainerBuilder builder)
+        /// <param name="isAzure">true if running on azure (turns on the SQL Server retry policy)</param>
+        public static IServiceCollection AddDataLayer(this IServiceCollection services, string connectionString, bool isAzure)
         {
-
-            //Now register the DataLayer
-            builder.RegisterModule(new DataLayerModule());
-
-            //---------------------------
-            //Register service layer: autowire all 
-            builder.RegisterAssemblyTypes(GetType().Assembly).AsImplementedInterfaces();
-
-            //and register the GenericServices assembly
-            builder.RegisterAssemblyTypes(typeof(IListService).Assembly).AsImplementedInterfaces();
-
+            services.AddDbContext<SampleWebAppDb>(options =>
+                options.UseSqlServer(connectionString, sqlOptions =>
+                {
+                    if (isAzure)
+                        sqlOptions.EnableRetryOnFailure();
+                }));
+            return services;
         }
-
     }
 }
