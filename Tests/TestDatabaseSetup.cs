@@ -1,8 +1,8 @@
 ﻿#region licence
 // The MIT License (MIT)
 // 
-// Filename: SimpleTagDtoAsync.cs
-// Date Created: 2014/06/26
+// Filename: TestDatabaseSetup.cs
+// Date Created: 2026/12/17
 // 
 // Copyright (c) 2014 Jon Smith (www.selectiveanalytics.com & www.thereformedprogrammer.net)
 // 
@@ -24,36 +24,23 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 #endregion
-using System.ComponentModel.DataAnnotations;
-using DataLayer.DataClasses.Concrete;
-using GenericServices.Core;
+using DataLayer.DataClasses;
+using DataLayer.Startup;
+using NUnit.Framework;
+using Tests.Helpers;
 
-namespace Tests.Helpers
+namespace Tests
 {
-    class SimpleTagDtoAsync : InstrumentedEfGenericDtoAsync<Tag, SimpleTagDtoAsync>
+    [SetUpFixture]
+    public class TestDatabaseSetup
     {
-
-
-        [Key]
-        public int TagId { get; set; }
-
-        [MaxLength(64)]
-        [Required]
-        [RegularExpression(@"\w*", ErrorMessage = "The slug must not contain spaces or non-alphanumeric characters.")]
-        public string Slug { get; set; }
-
-        [MaxLength(128)]
-        [Required]
-        public string Name { get; set; }
-
-
-        //--------------------------------------
-
-
-        protected internal override CrudFunctions SupportedFunctions
+        [OneTimeSetUp]
+        public void MigrateTestDatabase()
         {
-            get { return CrudFunctions.AllCrud; }
+            using (var db = new SampleWebAppDb(TestDbHelper.Options))
+            {
+                DataLayerInitialise.InitialiseThis(db, true);
+            }
         }
-
     }
 }
