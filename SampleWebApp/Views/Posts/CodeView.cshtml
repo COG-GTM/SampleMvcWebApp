@@ -303,13 +303,11 @@
 
 <h3 id="di-section">How <abbr title="Dependency Injection">DI</abbr> is used in SampleMvcWebApp</h3>
 <p>
-    Using <abbr title="Dependency Injection">DI</abbr> to inject Action parameters (see
-    <a href="https://github.com/JonPSmith/SampleMvcWebApp/blob/master/SampleWebApp/Infrastructure/DiModelBinder.cs" target="_blank">MVC module that does this</a>)
+    Using <abbr title="Dependency Injection">DI</abbr> to inject Action parameters (action parameters marked
+    <code>[FromServices]</code> are resolved by ASP.NET Core's built-in model binding)
     in a Controller is a short and efficient way of injecting specific services to each action.
-    Also by using Generic DI binding
-    (see <a href="https://github.com/autofac/Autofac/wiki/Open-Generics">example from AutoFac</a>) means that the DI can define all the
-    possible service options quickly in its registration file
-    (see <a href="https://github.com/JonPSmith/SampleMvcWebApp/blob/master/ServiceLayer/Startup/ServiceLayerModule.cs" target="_blank">in SampleMvcWebApp</a>)
+    The services, including the open generic GenericServices interfaces, are registered with the built-in
+    <code>IServiceCollection</code> in <code>AddServiceLayer</code> (ServiceLayer/Startup).
 </p>
 <p>
     Click on the panel below to get more details about how these work.
@@ -335,11 +333,8 @@
                         </p>
                         <p>
                             I thought that was a great idea which solved so many problems so I implemented it, but in a different way to Alex's post.
-                            I create a new MVC
-                            <a href="https://github.com/JonPSmith/SampleMvcWebApp/blob/master/SampleWebApp/Infrastructure/DiModelBinder.cs" target="_blank">Model Binder</a>
-                            which is assigned in the Default Model Binder in the
-                            <a href="https://github.com/JonPSmith/SampleMvcWebApp/blob/master/SampleWebApp/Global.asax.cs" target="_blank">Global.asax.cs</a>
-                            using the command <code>ModelBinders.Binders.DefaultBinder = new DiModelBinder();</code>
+                            In the ASP.NET Core version the built-in model binding does this: action parameters marked
+                            <code>[FromServices]</code> are resolved from the DI container.
                         </p>
                     </dd>
                     <dt>... however you can use GenericServices without DI</dt>
